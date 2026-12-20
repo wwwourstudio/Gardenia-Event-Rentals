@@ -1,0 +1,377 @@
+/* Mobile composition audit. No theme-token overrides; desktop stays broad.
+   Imported after the existing unlayered public CSS so these local layout
+   declarations, rather than competing utility classes, own phone geometry. */
+@media (max-width: 767px) {
+  .gardenia-site :where(main > section > .editorial-shell.grid.gap-ds-2xl,
+    main > section.editorial-shell > .grid.gap-ds-2xl) {
+    row-gap: var(--ds-space-xl);
+    column-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .public-hero > .grid,
+  .gardenia-site .journal-masthead > .grid {
+    row-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .home-editorial .home-stage-layout {
+    row-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .gallery-directory > header {
+    padding-bottom: var(--ds-space-xl);
+    row-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .gallery-directory .gallery-album-card {
+    padding-bottom: var(--ds-space-lg);
+  }
+  .gardenia-site .gallery-editorial .gallery-album-photos[data-view="story"] {
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site .journal-article .journal-reading-layout {
+    gap: var(--ds-space-lg);
+  }
+  .gardenia-site .journal-article > header {
+    row-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .atelier-workspace {
+    gap: var(--ds-space-xl);
+  }
+  .gardenia-site .navigation-dialog .navigation-account {
+    padding-bottom: max(var(--ds-space-lg), env(safe-area-inset-bottom));
+  }
+  .gardenia-site .navigation-dialog .navigation-account :is(button, a) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Shorter editorial transitions, without shrinking body text or targets. */
+  .gardenia-site .home-editorial .home-stage {
+    padding-block: var(--ds-space-lg);
+  }
+  .gardenia-site .home-editorial .home-stage-mosaic {
+    column-gap: var(--ds-space-sm);
+  }
+  .gardenia-site .home-editorial #home-collections > .grid:last-of-type {
+    margin-top: var(--ds-space-xl);
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site .home-editorial #home-services > .editorial-shell > div:first-child {
+    margin-bottom: var(--ds-space-xl);
+  }
+  .gardenia-site .home-editorial #home-services nav > a {
+    min-height: var(--ds-space-2xl);
+    padding-block: var(--ds-space-md);
+  }
+
+  /* Preserve portraits and their focal points; room scenes can be shallower. */
+  .gardenia-site .about-editorial .public-hero > .grid > figure,
+  .gardenia-site .contact-editorial .public-hero > .grid > figure {
+    max-width: var(--container-sm);
+    justify-self: center;
+  }
+  .gardenia-site .services-editorial .public-service-image {
+    aspect-ratio: 4 / 3;
+  }
+  .gardenia-site .contact-editorial #studio-details > .editorial-shell {
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site .contact-editorial #inquiry form {
+    padding: var(--ds-space-md);
+  }
+  .gardenia-site[data-public-path="/custom-pieces"] #custom-request aside > ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site[data-public-path="/custom-pieces"] #custom-request aside > ol > li {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site[data-public-path="/request-quote"] .public-hero > div:last-child {
+    margin-top: var(--ds-space-xl);
+    padding-block: var(--ds-space-lg);
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site #quote-request > .editorial-shell > div:first-child {
+    margin-bottom: var(--ds-space-xl);
+    row-gap: var(--ds-space-md);
+  }
+  .gardenia-site #quote-request nav[aria-label="Quote request steps"] button {
+    min-height: var(--ds-space-2xl);
+    gap: var(--ds-space-xs);
+    padding-block: var(--ds-space-sm);
+  }
+
+  .gardenia-site .rentals-stage-layout > div:first-child {
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site .rentals-stage-layout > div:first-child > div {
+    padding-block: 0;
+  }
+  .gardenia-site .rentals-stage-layout {
+    row-gap: var(--ds-space-lg);
+    padding-block: var(--ds-space-lg);
+  }
+  .gardenia-site .rentals-editorial .rental-browse-layout {
+    padding-top: var(--ds-space-lg);
+  }
+  .gardenia-site .rentals-editorial .rental-catalog {
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site .gallery-directory .gallery-directory-tools {
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site .gallery-directory .gallery-albums {
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site .gallery-directory .gallery-album-cover {
+    aspect-ratio: 4 / 3;
+  }
+
+  .gardenia-site .journal-masthead {
+    padding-top: var(--ds-space-lg);
+    padding-bottom: var(--ds-space-xl);
+  }
+  .gardenia-site .journal-index #journal-stories > div:first-child {
+    row-gap: var(--ds-space-md);
+  }
+  .gardenia-site .journal-article > header > div:last-child {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding-left: 0;
+    padding-top: var(--ds-space-md);
+  }
+  .gardenia-site .journal-article .journal-reading-layout {
+    padding-top: var(--ds-space-sm);
+  }
+  .gardenia-site #planning-desk > .editorial-shell {
+    row-gap: var(--ds-space-xl);
+  }
+  .gardenia-site #planning-desk section > div:has(> .ds-button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .atelier-workspace > aside {
+    padding: var(--ds-space-md);
+  }
+  .gardenia-site #inspiration-photo > div:has(> .ds-button) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-sm);
+  }
+
+  /* Account dialogs are portalled, so scope to the dialog itself, not the site.
+     Their component renders a recovery surface instead of unavailable fields. */
+  body dialog.gardenia-account-dialog:modal {
+    width: calc(100% - var(--ds-space-md));
+    max-width: calc(100% - var(--ds-space-md));
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-md));
+  }
+  .gardenia-account-dialog > header {
+    padding-inline: var(--ds-space-md);
+  }
+  .gardenia-account-dialog .account-dialog-body {
+    padding: 0;
+  }
+  .gardenia-account-dialog :is(.ds-button, .ds-tab, .ds-input) {
+    min-height: var(--ds-space-2xl);
+  }
+  .gardenia-account-dialog .ds-button { white-space: normal; }
+  .gardenia-account-dialog .ds-input { font-size: var(--text-body); }
+  .gardenia-account-dialog [role="tablist"][aria-label="Profile settings"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-sm) var(--ds-space-md);
+    overflow: visible;
+  }
+  .gardenia-account-dialog .account-profile-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-account-dialog .account-dialog-footer {
+    padding-bottom: max(var(--ds-space-sm), env(safe-area-inset-bottom));
+  }
+  .gardenia-account-dialog .account-profile-actions > button {
+    min-width: 0;
+  }
+}
+
+@media (max-height: 479px) and (max-width: 767px) {
+  /* A visible keyboard or short landscape screen must not trap form fields
+     between fixed action areas. Keep the entire account surface scrollable. */
+  body dialog.gardenia-account-dialog:modal[open] {
+    display: block;
+    overflow-y: auto;
+  }
+  .gardenia-account-dialog .account-dialog-body { overflow: visible; }
+}
+
+/* Phone task-first pass: compact compositions using the existing rhythm.
+   No viewport-height pages, hidden required fields or nested page scrollers. */
+@media (max-width: 767px) {
+  .gardenia-site .public-hero,
+  .gardenia-site .about-editorial .about-hero,
+  .gardenia-site .services-editorial .public-hero {
+    padding-block: var(--ds-space-lg);
+  }
+  .gardenia-site .public-hero > .grid,
+  .gardenia-site .services-editorial .services-hero-layout,
+  .gardenia-site .contact-editorial .public-hero > .grid {
+    row-gap: var(--ds-space-lg);
+  }
+  .gardenia-site .public-hero-actions,
+  .gardenia-site .contact-editorial .contact-hero-actions,
+  .gardenia-site .services-editorial .services-hero-actions {
+    margin-top: var(--ds-space-md);
+    row-gap: var(--ds-space-xs);
+  }
+  .gardenia-site .public-page-navigation > .editorial-shell {
+    gap: var(--ds-space-sm);
+    min-height: var(--ds-space-2xl);
+  }
+  .gardenia-site[data-public-path="/"] .home-editorial .home-stage {
+    padding-block: var(--ds-space-lg);
+  }
+  .gardenia-site[data-public-path="/"] .home-editorial .home-stage-layout {
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site[data-public-path="/"] .home-editorial .home-stage-main { aspect-ratio: 1; }
+  .gardenia-site[data-public-path="/"] .home-editorial .home-stage-detail { aspect-ratio: 16 / 9; }
+  .gardenia-site .home-stage .mobile-disclosure[data-layout="inline"] { margin-top: var(--ds-space-sm); }
+  .gardenia-site .home-planning-shortcuts .home-path {
+    padding-block: var(--ds-space-md);
+    gap: var(--ds-space-xs);
+  }
+  .gardenia-site .home-path > .type-label { padding-top: var(--ds-space-sm); }
+  .gardenia-site .home-editorial .home-process-panel { min-height: 0; }
+
+  /* Preserve portrait composition instead of cropping people into banners. */
+  .gardenia-site .about-editorial .public-hero > .grid > figure,
+  .gardenia-site .contact-editorial .public-hero > .grid > figure {
+    width: 65%;
+    max-width: var(--container-xs);
+    justify-self: center;
+  }
+  .gardenia-site .services-editorial .public-service-image { aspect-ratio: 16 / 9; }
+  .gardenia-site .about-editorial > nav a {
+    min-height: var(--ds-space-2xl);
+    padding-block: var(--ds-space-sm);
+  }
+  .gardenia-site .about-editorial > nav a > span {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .services-editorial .services-menu-links > a {
+    min-height: var(--ds-space-2xl);
+    gap: var(--ds-space-sm);
+    padding-block: var(--ds-space-sm);
+  }
+  .gardenia-site .about-editorial .about-section,
+  .gardenia-site .services-editorial .services-section { padding-block: var(--ds-space-xl); }
+  .gardenia-site .services-editorial .services-starting-layout { padding-top: var(--ds-space-xl); }
+  .gardenia-site .services-editorial .services-starting-point { padding-bottom: var(--ds-space-xl); }
+  .gardenia-site .contact-editorial #inquiry,
+  .gardenia-site .contact-editorial #studio-details,
+  .gardenia-site .contact-editorial #contact-questions { padding-block: var(--ds-space-xl); }
+  .gardenia-site .contact-editorial #inquiry .contact-inquiry-layout { row-gap: var(--ds-space-lg); }
+  .gardenia-site .contact-editorial #inquiry .contact-form-column > form { padding: var(--ds-space-md); }
+
+  .gardenia-site .gallery-directory,
+  .gardenia-site .journal-masthead,
+  .gardenia-site .journal-article { padding-top: var(--ds-space-md); }
+  .gardenia-site .gallery-directory > header {
+    row-gap: var(--ds-space-md);
+    padding-bottom: var(--ds-space-md);
+  }
+  .gardenia-site .gallery-directory .gallery-directory-tools {
+    padding-block: var(--ds-space-md);
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site .gallery-category-options {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .gallery-category-options > button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .gardenia-site .gallery-results-summary { padding-block: var(--ds-space-sm); }
+  .gardenia-site .gallery-directory .gallery-album-cover { aspect-ratio: 3 / 2; }
+  .gardenia-site .gallery-album-story { padding-top: var(--ds-space-md); }
+  .gardenia-site .gallery-album-story > nav { margin-bottom: var(--ds-space-sm); }
+  .gardenia-site .gallery-album-story > header { gap: var(--ds-space-md); padding-bottom: var(--ds-space-md); }
+  .gardenia-site .gallery-album-story .gallery-album-hero { aspect-ratio: 16 / 9; }
+  .gardenia-site .gallery-album-story .gallery-photo-toolbar { margin-bottom: var(--ds-space-md); gap: var(--ds-space-md); }
+  .gardenia-site .journal-masthead { padding-bottom: var(--ds-space-md); }
+  .gardenia-site .journal-masthead > .grid { gap: var(--ds-space-md); }
+  .gardenia-site .journal-browser > div:first-child {
+    padding-top: var(--ds-space-md);
+    margin-bottom: var(--ds-space-md);
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .journal-browser form[role="search"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-site .journal-browser form[role="search"] > .ds-field:first-child { grid-column: 1 / -1; }
+  .gardenia-site .journal-article > nav { margin-bottom: var(--ds-space-sm); }
+  .gardenia-site .journal-article > header { padding-top: var(--ds-space-md); gap: var(--ds-space-md); }
+  .gardenia-site .journal-article .journal-reading-layout { padding-top: var(--ds-space-md); gap: var(--ds-space-md); }
+  .gardenia-site .journal-article > figure { margin-block: var(--ds-space-md); }
+
+  .gardenia-site .atelier-v2 > header { padding-top: var(--ds-space-md); }
+  .gardenia-site .atelier-v2 > header > .grid { gap: var(--ds-space-md); }
+  .gardenia-site .atelier-v2 > header > .grid > div { padding-block: 0; }
+  .gardenia-site .atelier-hero-figure > div { aspect-ratio: 16 / 9; }
+  .gardenia-site .atelier-v2 nav[aria-label="Your Atelier workspace"] { margin-top: var(--ds-space-lg); }
+  .gardenia-site .atelier-v2 nav[aria-label="Your Atelier workspace"] a {
+    padding-block: var(--ds-space-sm);
+    min-height: var(--ds-space-2xl);
+    align-items: center;
+  }
+  .gardenia-site .atelier-desk { gap: var(--ds-space-lg); }
+  .gardenia-site .design-inquiry > header { padding-block: var(--ds-space-md); }
+  .gardenia-site .design-inquiry > header > .grid { gap: var(--ds-space-sm); }
+  .gardenia-site .inquiry-intro-note { border-left: 0; padding-left: 0; }
+  .gardenia-site #quote-request-form > form { padding: var(--ds-space-md); }
+  .gardenia-site .rentals-editorial .rental-collection-shell { padding-block: var(--ds-space-lg); }
+  .gardenia-site .rentals-editorial .rental-preference-fields { gap: var(--ds-space-md); }
+  .gardenia-site .rentals-editorial .mobile-rental-toolbar { padding-block: var(--ds-space-sm); }
+  .gardenia-site .rentals-stage-main { aspect-ratio: 16 / 9; }
+  .gardenia-site .rental-product-page > section:first-child { padding-top: var(--ds-space-md); }
+  .gardenia-site .rental-product-page > section:first-child > nav {
+    margin-bottom: var(--ds-space-md);
+    padding-bottom: var(--ds-space-sm);
+    row-gap: 0;
+  }
+  .gardenia-site .rental-product-gallery > figure > button {
+    aspect-ratio: 3 / 2;
+    max-height: 40svh;
+  }
+  .gardenia-site .rental-quote-flow > header { padding-block: var(--ds-space-md); }
+  .gardenia-site .rental-checkout-flow .checkout-intro > .grid { gap: var(--ds-space-md); }
+
+  /* One compact footer, centered as requested, with every destination retained. */
+  .gardenia-site .site-footer .mobile-disclosure[data-layout="footer"] { grid-column: 1 / -1; }
+  .gardenia-site .site-footer .mobile-disclosure[open] > .mobile-disclosure-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-md);
+  }
+  .gardenia-site .site-footer > .editorial-shell > .grid { row-gap: var(--ds-space-sm); padding-block: var(--ds-space-md); }
+  .gardenia-site .site-footer > .editorial-shell > .grid > div:first-child {
+    padding-bottom: var(--ds-space-md);
+    gap: var(--ds-space-sm);
+    border-bottom: 0;
+  }
+  .gardenia-site .site-footer > .editorial-shell > .grid > div:first-child > a { width: 36%; }
+  .gardenia-site .site-footer section[aria-labelledby="footer-contact"] { padding-top: var(--ds-space-md); }
+}
+
+@media (max-height: 599px) and (max-width: 767px) {
+  /* In landscape/zoom, content takes priority over a persistent masthead. */
+  .gardenia-site .gardenia-navigation { position: relative; }
+  .gardenia-site .rentals-editorial .mobile-rental-toolbar { position: static; }
+}

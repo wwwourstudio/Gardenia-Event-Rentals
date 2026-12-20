@@ -1,0 +1,20 @@
+/* Geometry and interaction boundaries shared by Products and JEPA Compass. */
+#product-import { container: import-workspace / inline-size; }
+#product-import .import-review-split { grid-template-columns: minmax(0, 1fr); }
+#product-import .import-review-inspector { border-top: 1px solid var(--border); }
+#product-import .import-inspector-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container import-workspace (min-width: 1150px) {
+  #product-import .import-review-split[data-inspecting="true"] { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  #product-import .import-review-inspector { border-top: 0; border-left: 1px solid var(--border); }
+  #product-import .import-inspector-navigation { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.gardenia-owner #owner-content #product-import .ds-button {
+  min-height: var(--ds-space-2xl);
+  white-space: normal;
+}
+#product-import #import-row-review,
+#product-import #import-active-inspector,
+#product-import #import-approval,
+#product-import [aria-label="Import review results"] {
+  scroll-margin-top: calc(var(--owner-toolbar-height, var(--ds-space-2xl)) + var(--ds-space-lg));
+}

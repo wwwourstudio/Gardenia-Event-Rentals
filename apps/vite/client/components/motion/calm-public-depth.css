@@ -1,0 +1,24 @@
+/* Explicit motion owners for the audited public routes. Photos keep their
+   authored crops; only the entire Home hero mosaic receives translation. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-stage-mosaic.calm-depth-mosaic {
+  transform: translate3d(0, var(--calm-depth-y, 0px), 0);
+}
+#gardenia-top.gardenia-site :is(.home-editorial, .gallery-editorial) .calm-depth-photo {
+  box-shadow: var(--calm-shadow-x, 0px)
+    calc(var(--ds-space-sm) + var(--calm-shadow-y, 0px))
+    var(--ds-space-xl) calc(-1 * var(--ds-space-sm))
+    color-mix(in srgb, var(--foreground) calc(var(--calm-shadow-alpha, 0) * 10%), transparent);
+}
+/* No light halos, edge shrinking, image tilt, or added hover zoom. */
+#gardenia-top.gardenia-site :is(.home-editorial, .gallery-editorial) .calm-depth-photo img {
+  transform: none;
+  transition: none;
+}
+@media (max-width: 1023px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-stage-mosaic.calm-depth-mosaic { transform: none; }
+  #gardenia-top.gardenia-site :is(.home-editorial, .gallery-editorial) .calm-depth-photo { box-shadow: none; }
+}
+@media print {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-stage-mosaic.calm-depth-mosaic { transform: none; }
+  #gardenia-top.gardenia-site :is(.home-editorial, .gallery-editorial) .calm-depth-photo { box-shadow: none; }
+}

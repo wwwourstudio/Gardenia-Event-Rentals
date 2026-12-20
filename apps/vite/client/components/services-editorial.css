@@ -1,0 +1,238 @@
+/* Services-only composition. Explicit route specificity beats the legacy
+   public/mobile overrides without changing shared Gardenia design tokens. */
+.services-editorial { overflow-wrap: break-word; }
+.services-editorial img { display: block; }
+.services-editorial :is(h1, h2, h3) { text-wrap: balance; }
+.services-editorial summary::-webkit-details-marker { display: none; }
+
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial {
+  --services-sticky-offset: 0px;
+  /* A tall editor canvas must not create a viewport-height blank page tail. */
+  min-block-size: min(100svh, calc(var(--ds-space-3xl) * 7));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .editorial-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-hero {
+  display: grid;
+  align-content: center;
+  min-block-size: min(calc(100svh - var(--public-header-offset, 0px)), calc(var(--ds-space-3xl) * 7));
+  padding-block: clamp(var(--ds-space-2xl), 5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-hero-layout {
+  column-gap: 4%;
+  row-gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-hero-title {
+  font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display));
+  line-height: var(--text-display--line-height);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-hero-figure {
+  width: 85%;
+  max-width: var(--container-xl);
+  justify-self: end;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-service-image {
+  aspect-ratio: 5 / 6;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(.services-hero-actions, .services-invitation-actions) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--ds-space-xl);
+  row-gap: var(--ds-space-md);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-section {
+  padding-block: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-bespoke {
+  margin-top: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+  padding-top: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-starting-layout {
+  padding-top: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-starting-point {
+  padding-bottom: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-card-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+  line-height: var(--text-heading--line-height);
+}
+
+/* Both hash destinations and ordinary tab focus clear the real header and
+   the services bar. The bar is deliberately not sticky on smaller screens. */
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is([id], a, summary, input) {
+  scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--services-sticky-offset) + var(--ds-space-lg));
+  scroll-margin-bottom: var(--ds-space-lg);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial #service-menu {
+  scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links {
+  column-gap: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a {
+  min-width: 0;
+  min-height: calc(var(--ds-space-xl) * 2);
+  white-space: normal;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a[aria-current="location"] {
+  text-decoration: underline;
+  text-underline-offset: var(--ds-space-sm);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(a, summary, [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-dark:is(:focus-visible),
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-dark :is(a, summary):focus-visible {
+  outline-color: var(--primary-foreground);
+}
+
+/* Native radios provide checked marks and arrow-key selection. The whole
+   row is the touch target, with an explicit keyboard outline on its label. */
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices {
+  gap: 0;
+  min-width: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices .ds-radio {
+  min-height: calc(var(--ds-space-xl) * 2);
+  gap: var(--ds-space-md);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices input {
+  border-color: var(--input);
+  flex-shrink: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices input:checked {
+  border-color: var(--primary);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices .ds-radio:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-recommendation .ds-button {
+  text-align: left;
+  min-height: var(--ds-space-2xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-faq-list summary:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--ds-space-xs);
+}
+
+@media (min-width: 1024px) and (min-height: 640px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial {
+    --services-sticky-offset: var(--services-menu-height, calc(var(--ds-space-xl) * 2));
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-navigation {
+    position: sticky;
+    top: var(--public-header-offset, 0px);
+    transition: top 220ms ease;
+  }
+}
+@media (max-width: 1023px), (max-height: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-navigation {
+    position: relative;
+    top: auto;
+  }
+}
+@media (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-hero {
+    min-block-size: 0;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-hero-figure {
+    width: 65%;
+    max-width: var(--container-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-service-image {
+    aspect-ratio: 5 / 4;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links {
+    column-gap: var(--ds-space-lg);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a {
+    padding-inline: 0;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-floral-image {
+    aspect-ratio: 4 / 3;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-invitation-figure {
+    width: 65%;
+    justify-self: end;
+  }
+}
+@media (max-width: 767px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-hero {
+    padding-block: var(--ds-space-xl) var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-floral-image {
+    max-width: none;
+    margin-inline: 0;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-process-list {
+    row-gap: var(--ds-space-xl);
+  }
+}
+@media (max-width: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(.services-hero-figure, .services-invitation-figure) {
+    width: 100%;
+    max-width: none;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .public-service-image {
+    aspect-ratio: 4 / 3;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(.services-hero-actions, .services-invitation-actions) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-space-md);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(.services-hero-actions, .services-invitation-actions) > a:not(.ds-button) {
+    align-self: flex-start;
+    width: auto;
+    justify-content: flex-start;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links {
+    column-gap: var(--ds-space-md);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a {
+    gap: var(--ds-space-sm);
+    min-height: var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a > span[aria-hidden] {
+    display: none;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-rental-list {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--ds-space-sm);
+  }
+}
+@media (max-width: 359px) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a {
+    border-bottom: 1px solid var(--border);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-menu-links > a:last-child {
+    border-bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-navigation { transition: none; }
+}
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  /* Keep the page stable under a finger; desktop depth remains unchanged. */
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(.depth-frame, .depth-layer) {
+    transform: none;
+    will-change: auto;
+  }
+}
+@media (forced-colors: active) {
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices input { appearance: auto; }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial .services-choices input::after { display: none; }
+  #gardenia-top.gardenia-site[data-public-path="/services"] .services-editorial :is(a, summary, input):focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,44 @@
+/* This drawer owns its motion instead of inheriting the generic dialog lift.
+   Keep it modal until its exit finishes, including browsers without discrete transitions. */
+.gardenia-site .mobile-public-header .mobile-site-navigation {
+  opacity: 0;
+  translate: -100% 0;
+  transition: translate 320ms cubic-bezier(.22, 1, .36, 1), opacity 320ms ease;
+}
+.gardenia-site .mobile-public-header .mobile-site-navigation[data-visible="true"] {
+  opacity: 1;
+  translate: 0 0;
+}
+.gardenia-site .mobile-public-header .mobile-site-navigation::backdrop {
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.gardenia-site .mobile-public-header .mobile-site-navigation[data-visible="true"]::backdrop {
+  opacity: 1;
+}
+.gardenia-site .mobile-site-navigation [data-menu-scroll] {
+  scroll-padding-block: var(--ds-space-lg);
+  padding-bottom: max(var(--ds-space-xl), env(safe-area-inset-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) var(--background);
+}
+.gardenia-site .mobile-site-navigation :is(a, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+@starting-style {
+  .gardenia-site .mobile-public-header .mobile-site-navigation[open] {
+    opacity: 0;
+    translate: -100% 0;
+  }
+  .gardenia-site .mobile-public-header .mobile-site-navigation[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-site .mobile-public-header .mobile-site-navigation,
+  .gardenia-site .mobile-public-header .mobile-site-navigation::backdrop {
+    transition: none;
+  }
+}

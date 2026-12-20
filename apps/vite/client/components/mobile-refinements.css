@@ -1,0 +1,311 @@
+/* Responsive behavior only. The compiled Gardenia design tokens remain authoritative. */
+.mobile-site-navigation::backdrop { background: color-mix(in srgb, var(--primary) 55%, transparent); }
+.mobile-site-navigation:not([open]) { display: none; }
+.mobile-site-navigation[open] { display: flex; }
+.mobile-site-navigation a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gardenia-owner a:focus-visible,
+.gardenia-owner button:focus-visible,
+.gardenia-owner summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gardenia-owner #owner-sidebar a:focus-visible,
+.gardenia-owner #owner-sidebar button:focus-visible { outline-color: var(--primary-foreground); }
+.responsive-filter-panel { width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; color: var(--foreground); background: var(--background); overflow: visible; }
+.responsive-filter-panel:not([open]) { display: none; }
+.responsive-filter-panel::backdrop { background: color-mix(in srgb, var(--primary) 55%, transparent); }
+
+@media (max-width: 1279px) {
+  .mobile-mail-workspace { min-height: 0; }
+  .mobile-mail-workspace[data-reading="true"] > nav,
+  .mobile-mail-workspace[data-reading="true"] > section[aria-label="Message list"],
+  .mobile-mail-workspace[data-reading="false"] > section[aria-label="Message and reply"] { display: none; }
+  .mobile-mail-workspace > nav { flex-wrap: nowrap; overflow-x: auto; }
+  .mobile-mail-workspace > nav > button { flex-shrink: 0; }
+}
+
+@media (max-width: 1023px) {
+  /* Native fields must be able to shrink inside grid and flex layouts, including iOS dates. */
+  :where(.gardenia-site, .gardenia-owner, .mobile-site-navigation) { overflow-wrap: anywhere; }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-field, fieldset) { min-width: 0; }
+  :where(.gardenia-site, .gardenia-owner) .grid > * { min-width: 0; }
+  :where(.gardenia-site, .gardenia-owner) :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--text-body);
+  }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-input, .gardenia-input):not([type="checkbox"]):not([type="radio"]) { min-height: 48px; }
+  :where(.gardenia-site, .gardenia-owner, .mobile-site-navigation) :where(button, .ds-button, summary) { touch-action: manipulation; }
+  :where(.gardenia-site, .gardenia-owner) :where(button, .ds-button):not([role="switch"]) { min-height: 44px; }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-button) { white-space: normal; text-align: center; }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-button) > svg { flex-shrink: 0; }
+  :where(.gardenia-site, .gardenia-owner) :where(input, select, textarea, [tabindex="-1"]) { scroll-margin-block: var(--ds-space-3xl); }
+  :where(.gardenia-site, .gardenia-owner) textarea { resize: vertical; }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-tab-list, .mobile-scroll-rail) {
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--ds-space-md);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  :where(.gardenia-site, .gardenia-owner) .ds-tab { flex-shrink: 0; min-height: 44px; }
+  :where(.gardenia-site, .gardenia-owner) :where(dialog) { overscroll-behavior: contain; }
+  .gardenia-owner #owner-sidebar { max-width: calc(100% - var(--ds-space-2xl)); }
+  .gardenia-owner #owner-content { min-width: 0; }
+  .gardenia-owner .mobile-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) var(--muted);
+  }
+  .mobile-booking-bar { padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom)); }
+  /* Keep actions stable with date pickers and hardware keyboards; only make room
+     when a software keyboard actually occupies the visual viewport. */
+  .gardenia-site[data-keyboard-open="true"] .mobile-booking-bar { display: none; }
+  .gardenia-site[data-keyboard-open="true"] .mobile-public-header { position: relative; }
+  .gardenia-site [id],
+  .gardenia-site :is(#portfolio, #gallery-title, #service-menu, .services-anchor) { scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--ds-space-md)); }
+  .gardenia-owner [id] { scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--ds-space-md)); }
+  :where(.gardenia-site, .gardenia-owner) :where(input, textarea, select)[aria-invalid="true"] { border-color: var(--destructive); }
+  :where(.gardenia-site, .gardenia-owner) :where(input[type="date"], input[type="time"]) { width: 100%; min-inline-size: 0; }
+  :where(.gardenia-site, .gardenia-owner) input::-webkit-date-and-time-value { text-align: left; }
+  :where(.gardenia-site, .gardenia-owner) input::-webkit-datetime-edit { min-width: 0; }
+  :where(.gardenia-site, .gardenia-owner) .ds-radio { min-height: 44px; gap: var(--ds-space-sm); }
+  :where(.gardenia-site, .gardenia-owner) .ds-radio input { flex-shrink: 0; }
+  :where(.gardenia-site, .gardenia-owner) button:has(> svg:only-child) { min-width: 44px; flex-shrink: 0; }
+  :where(.gardenia-site, .gardenia-owner) :where(.overflow-x-auto) { overscroll-behavior-x: contain; }
+  .mobile-site-navigation { max-width: calc(100% - var(--ds-space-lg)); }
+  .mobile-product-editor[data-keyboard-open="true"] .mobile-product-editor-footer { max-height: 35%; overflow-y: auto; }
+  .gardenia-site[data-keyboard-open="true"] [id],
+  .gardenia-owner[data-keyboard-open="true"] [id] { scroll-margin-top: var(--ds-space-lg); }
+  .gardenia-owner[data-keyboard-open="true"] .mobile-owner-header { position: relative; }
+  .gardenia-owner[data-keyboard-open="true"] .mobile-settings-save { position: static; }
+  .gardenia-site .responsive-filter-panel {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    border: 0;
+    padding: var(--ds-space-md);
+    padding-bottom: max(var(--ds-space-lg), env(safe-area-inset-bottom));
+  }
+  .mobile-filter-header { position: sticky; top: calc(var(--ds-space-md) * -1); z-index: 10; background: var(--background); border-bottom: 1px solid var(--border); padding-block: var(--ds-space-sm); }
+  .mobile-filter-apply { position: sticky; bottom: 0; z-index: 10; }
+  .gardenia-site .responsive-filter-panel :where(input, select, textarea) { scroll-margin-block: var(--ds-space-3xl); }
+  :where(.gardenia-site, .gardenia-owner) :where(form, form > *, .flex > .ds-field) { min-width: 0; }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-menu-popover) { max-width: calc(100vw - var(--ds-space-xl)); }
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-menu-item) { min-height: 44px; white-space: normal; }
+  :where(.gardenia-site, .gardenia-owner) :where(input[type="checkbox"], input[type="radio"]) { flex-shrink: 0; }
+  :where(.gardenia-site, .gardenia-owner) :where(.type-heading, .type-display) { overflow-wrap: break-word; }
+}
+
+@media (max-width: 639px) {
+  .editorial-shell { padding-inline: 0; }
+  .mobile-action-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); width: 100%; }
+  .mobile-action-group > :where(a, button) { width: 100%; justify-content: center; }
+  /* Filled/outlined actions share a full-width target; editorial text links
+     retain a short underline instead of becoming a second full-width bar. */
+  .gardenia-site .mobile-action-group > :where(a, button):not(.ds-button) {
+    width: fit-content;
+    max-width: 100%;
+    min-height: 48px;
+    justify-self: start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .gardenia-site .luxury-action { padding-inline: var(--ds-space-md); gap: var(--ds-space-md); }
+  .gardenia-site .type-display { font-size: var(--text-heading); line-height: var(--text-heading--line-height); letter-spacing: var(--text-heading--letter-spacing); }
+  .mobile-editorial-title { text-wrap: balance; }
+  .mobile-page-rail { display: flex; flex-wrap: nowrap; gap: var(--ds-space-lg); overflow-x: auto; }
+  .mobile-page-rail > :where(a, button) { flex-shrink: 0; white-space: nowrap; }
+  /* All four service paths stay visible instead of disappearing off-screen. */
+  .mobile-services-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ds-space-md); overflow: visible; }
+  .mobile-services-links > a { min-width: 0; min-height: 64px; gap: var(--ds-space-sm); padding: var(--ds-space-md) 0; white-space: normal; }
+  .mobile-metric-strip { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .mobile-metric-strip > * { min-width: 0; padding: var(--ds-space-md); }
+  .mobile-metric-strip svg { flex-shrink: 0; }
+  .mobile-settings-summary { grid-template-columns: minmax(0, 1fr); margin-top: 0; border-top: 0; }
+  .mobile-settings-summary[data-expanded="false"] { display: none; }
+  .mobile-inset-form { padding: var(--ds-space-md); }
+  .mobile-hero-photo { aspect-ratio: 1; }
+  .mobile-rental-image { aspect-ratio: 4 / 5; }
+  .mobile-rental-toolbar { position: sticky; top: var(--mobile-header-height, var(--ds-space-3xl)); z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-sm); background: var(--background); padding-block: var(--ds-space-sm); }
+  .gardenia-site #collection-results { scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--mobile-rental-toolbar-height, var(--ds-space-3xl)) + var(--ds-space-md)); }
+  .gardenia-site[data-keyboard-open="true"] .mobile-rental-toolbar { position: static; }
+  .mobile-rental-search { grid-column: 1 / -1; }
+  .mobile-rental-sort { min-width: 0; width: 100%; margin-left: 0; }
+  .mobile-rental-sort > div { min-width: 0; width: 100%; }
+  .mobile-rental-sort select { width: 100%; padding-left: var(--ds-space-sm); }
+  .mobile-calendar-grid[data-view="month"] { min-width: 0; }
+  .mobile-calendar-scroll { scrollbar-width: thin; scrollbar-color: var(--input) var(--muted); }
+  .mobile-gallery-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .mobile-gallery-categories .ds-button { min-width: 0; gap: var(--ds-space-sm); padding-inline: var(--ds-space-sm); }
+  .mobile-bag-line { grid-template-columns: 48px minmax(0, 1fr); gap: var(--ds-space-sm); }
+  .mobile-bag-controls { flex-wrap: wrap; }
+  .mobile-bag-header { position: sticky; top: 0; z-index: 10; background: var(--background); padding: var(--ds-space-md); }
+  .mobile-bag-title { font-family: var(--font-body); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--font-weight-label); letter-spacing: var(--text-body--letter-spacing); }
+  .mobile-checkout-steps button { flex-direction: column; align-items: flex-start; padding-bottom: var(--ds-space-sm); }
+  .mobile-checkout-steps button > span:last-child { font-size: var(--text-caption); }
+  .mobile-inline-submit { width: 100%; }
+  .mobile-settings-save { padding: var(--ds-space-md); padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom)); }
+  .mobile-settings-save[data-dirty="false"] { position: static; }
+  .mobile-settings-save > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); width: 100%; }
+  .mobile-settings-save > div:last-child > button:last-child:nth-child(3) { grid-column: 1 / -1; }
+  .gardenia-site :where(h1.type-display) { text-wrap: balance; }
+  .gardenia-site .ds-button { min-height: 48px; }
+  .gardenia-site .mobile-booking-bar { gap: var(--ds-space-sm); padding-inline: var(--ds-space-md); }
+  .gardenia-site .mobile-booking-bar > :where(a, button) { min-width: 0; }
+  .gardenia-site .mobile-booking-bar > .ds-button { flex-shrink: 0; max-width: 65%; padding-inline: var(--ds-space-md); }
+  .gardenia-site :where(.gardenia-hero-intro, .gardenia-hero-mosaic) { animation: none; }
+  .mobile-product-editor-header { padding: var(--ds-space-md); }
+  .mobile-product-editor-intro { display: none; }
+  .mobile-product-editor-body { padding: var(--ds-space-md); }
+  .mobile-product-editor-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ds-space-xs); }
+  .mobile-product-editor-tabs .ds-tab { min-width: 0; flex-direction: column; justify-content: center; padding: var(--ds-space-sm) var(--ds-space-xs); }
+  .mobile-product-editor-tabs .type-label { font-size: var(--text-caption); }
+  .mobile-product-editor-footer { max-height: 45dvh; overflow-y: auto; padding: var(--ds-space-md); padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom)); }
+  .mobile-dialog-body { padding: var(--ds-space-md); }
+  .mobile-gallery-viewer { overflow-y: auto; }
+  .mobile-gallery-toolbar { position: sticky; top: 0; z-index: 20; background: var(--primary); }
+  .mobile-gallery-viewer-layout { min-height: 100%; height: auto; }
+  .mobile-gallery-viewer-main { display: flex; flex-direction: column; flex: none; }
+  .mobile-gallery-viewer-image { height: 46dvh; min-height: 192px; flex-shrink: 0; }
+  .mobile-gallery-title { font-family: var(--font-body); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--font-weight-label); letter-spacing: var(--text-body--letter-spacing); }
+  .mobile-consent { position: relative; bottom: auto; left: auto; right: auto; max-width: none; padding: var(--ds-space-md); border-inline: 0; }
+  .mobile-consent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-sm); }
+  .mobile-consent-description { max-height: 0; overflow: hidden; margin-top: 0; }
+  .mobile-consent[data-expanded="true"] .mobile-consent-description { max-height: none; margin-top: var(--ds-space-sm); }
+}
+
+/* A landscape phone has the width for two panes, but not for a tall image with
+   a second page of metadata underneath it. Keep the close action in view. */
+@media (max-width: 1023px) and (max-height: 540px) and (orientation: landscape) {
+  .gallery-lightbox.mobile-gallery-viewer { overflow: hidden; }
+  .gallery-lightbox .mobile-gallery-viewer-layout { height: 100%; min-height: 0; }
+  .gallery-lightbox .mobile-gallery-viewer-main { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .gallery-lightbox .mobile-gallery-viewer-image { height: 100%; min-height: 0; }
+  .gallery-lightbox .mobile-gallery-viewer-main > :last-child { min-height: 0; overflow-y: auto; }
+  .mobile-site-navigation { max-width: 100%; }
+}
+
+@media (max-width: 767px) {
+  .mobile-client-workspace > .overflow-x-auto { display: none; }
+  .mobile-client-workspace #client-stage { width: 100%; }
+}
+
+@media (hover: none) {
+  :where(.gardenia-site, .gardenia-owner) .ds-button:hover { transform: none; }
+  .gardenia-site :where(.gardenia-photo, .photo-link):hover img { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-site-navigation, .mobile-site-navigation * { scroll-behavior: auto; }
+}
+
+/* Public-page refinements only: responsive layouts, not token overrides.
+   These selectors own existing unlayered shell/control rules at phone sizes. */
+@media (min-width: 360px) and (max-width: 639px) {
+  .gardenia-site .editorial-shell { padding-inline: 0; }
+}
+
+@media (max-width: 1023px) {
+  .gardenia-site .mobile-site-navigation {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .gardenia-site .mobile-booking-bar {
+    max-height: 35dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  /* Document previews are intentionally wider than a phone; keyboard users
+     should be able to pan the same contained region as touch users. */
+  .gardenia-site .quote-preview-scroll {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) var(--secondary);
+  }
+  .gardenia-site .quote-preview-scroll:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .gardenia-site #custom-request aside > ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site #custom-request aside > ol > li {
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ds-space-sm);
+  }
+}
+
+@media (max-width: 639px) {
+  /* Keep the first and last form actions predictable when their labels wrap. */
+  .gardenia-site .public-form-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .public-form-actions > :where(a, button) {
+    width: 100%;
+    justify-content: center;
+  }
+  .gardenia-site .public-form-actions > button:first-child:disabled {
+    display: none;
+  }
+  .gardenia-site #rental-event-details,
+  .gardenia-site #custom-request form,
+  .gardenia-site #inquiry form {
+    padding: var(--ds-space-md);
+  }
+  .gardenia-site #rental-event-details > .grid {
+    gap: var(--ds-space-lg);
+  }
+  .gardenia-site #inquiry nav[aria-label="Inquiry steps"] button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    height: 100%;
+  }
+  .gardenia-site #custom-request aside > ol > li > :first-child {
+    flex-shrink: 0;
+  }
+  .gardenia-site .mobile-booking-bar > .editorial-shell {
+    padding-inline: 0;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .mobile-booking-bar > .editorial-shell > button {
+    flex: 1;
+    min-width: 0;
+  }
+  .gardenia-site .mobile-booking-bar > .editorial-shell > .ds-button {
+    max-width: 55%;
+    padding-inline: var(--ds-space-md);
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .mobile-gallery-toolbar {
+    flex-wrap: nowrap;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site .mobile-gallery-viewer-layout {
+    padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom));
+  }
+  .gardenia-site .gardenia-account-dialog {
+    scroll-padding-block: var(--ds-space-xl);
+  }
+  .gardenia-site .gardenia-account-dialog .ds-tab {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Inset editorial panels must not lose two sets of generous desktop gutters. */
+  .gardenia-site #bespoke-service,
+  .gardenia-site #service-recommendation { padding: var(--ds-space-md); }
+  .gardenia-site .mobile-services-links { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-site .mobile-services-links > a { min-height: 48px; border-bottom: 1px solid var(--border); }
+  .gardenia-site .mobile-services-links > a:last-child { border-bottom: 0; }
+}

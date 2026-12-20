@@ -1,0 +1,153 @@
+/* Compass owns its contained workspace; shared modal rules still supply the
+   visible viewport and native dialog focus containment. */
+.compass-dialog {
+  width: 96%;
+  max-width: none;
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-lg) * 2);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.compass-dialog::backdrop {
+  background: color-mix(in srgb, var(--primary) 65%, transparent);
+}
+.compass-panel {
+  height: min(880px, calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-lg) * 2));
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-lg) * 2);
+}
+.compass-wizard-layout {
+  grid-template-columns: minmax(0, 18%) minmax(0, 1fr) minmax(0, 26%);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "steps content summary";
+}
+.compass-step-nav {
+  grid-area: steps;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.compass-step-list { flex-shrink: 0; }
+.compass-step-body {
+  grid-area: content;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scroll-padding-block: var(--ds-space-lg);
+}
+.compass-step-title { text-wrap: balance; }
+.compass-field-grid > .ds-field { min-width: 0; }
+.compass-plan-summary { grid-area: summary; display: flex; }
+.compass-summary-content {
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.compass-summary-heading { font-size: calc(var(--text-heading) * (2 / 3)); }
+.compass-piece-image { width: 34%; height: auto; aspect-ratio: 4 / 5; align-self: start; }
+.compass-dialog :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.compass-dialog .ds-button:hover { transform: none; }
+.compass-dialog summary::marker { content: ""; }
+.compass-dialog summary::-webkit-details-marker { display: none; }
+
+@media (max-width: 1279px) {
+  .compass-wizard-layout {
+    grid-template-columns: minmax(0, 23%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "steps summary" "steps content";
+  }
+  .compass-plan-summary { border-left: 0; border-bottom: 1px solid var(--border); }
+  .compass-summary-toggle { display: flex; }
+  .compass-summary-content { display: none; }
+  .compass-summary-content[data-expanded="true"] {
+    display: flex;
+    max-height: min(320px, 36dvh);
+    border-top: 1px solid var(--border);
+  }
+  .compass-summary-eyebrow, .compass-summary-heading { display: none; }
+}
+@media (max-width: 959px) {
+  .compass-wizard-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "steps" "summary" "content";
+  }
+  .compass-step-nav {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: var(--ds-space-sm) var(--ds-space-lg);
+  }
+  .compass-step-list { flex-direction: row; gap: var(--ds-space-sm); }
+  .compass-step-list > li { flex: 1; min-width: 0; }
+  .compass-dialog .compass-step-link { justify-content: center; align-items: center; padding: var(--ds-space-sm); }
+  .compass-nav-caption, .compass-nav-extras { display: none; }
+  .compass-step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .compass-compact-tools { display: block; }
+  .compass-header-intro { display: none; }
+  .compass-step-title { font-size: calc(var(--text-heading) * .75); }
+  .compass-footer-note { display: none; }
+  .compass-wizard-footer { padding: var(--ds-space-md) var(--ds-space-lg); }
+  .compass-step-body { padding: var(--ds-space-xl); }
+}
+@media (max-height: 819px) and (min-width: 960px) {
+  .compass-step-body { padding: var(--ds-space-lg) var(--ds-space-xl); }
+  .compass-step-title { font-size: calc(var(--text-heading) * .75); }
+  .compass-wizard-header, .compass-wizard-footer { padding-block: var(--ds-space-md); }
+}
+@media (max-height: 819px) and (min-width: 1280px) {
+  .compass-summary-heading { font-size: calc(var(--text-heading) * (7 / 12)); }
+  .compass-summary-row { padding-block: var(--ds-space-xs); }
+}
+@media (max-width: 639px) {
+  .compass-dialog { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; }
+  .compass-panel { height: 100%; max-height: 100%; }
+  .compass-wizard-header { padding: var(--ds-space-md); }
+  .compass-header-eyebrow { max-width: 24ch; }
+  .compass-wizard-header #compass-title { font-size: calc(var(--text-heading) * .75); }
+  .compass-step-nav { padding: var(--ds-space-xs) var(--ds-space-md); }
+  .compass-summary-toggle { padding-inline: var(--ds-space-md); }
+  .compass-step-body { padding: var(--ds-space-lg) var(--ds-space-md); }
+  .compass-step-title { font-size: calc(var(--text-heading) * (2 / 3)); }
+  .compass-field-grid { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
+  .compass-field-grid > .col-span-2 { grid-column: auto; }
+  .compass-mood-grid { gap: var(--ds-space-sm); }
+  .compass-mood-choice { flex-direction: column; align-items: flex-start; padding: var(--ds-space-md); }
+  .compass-mood-choice > img { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  .compass-mood-choice > span { padding-right: 0; }
+  .compass-piece-card { gap: var(--ds-space-md); }
+  .compass-piece-image { width: 30%; }
+  .compass-wizard-footer { padding: var(--ds-space-md); }
+  .compass-wizard-footer > div { flex-direction: column; align-items: stretch; gap: var(--ds-space-sm); }
+  .compass-footer-actions { justify-content: space-between; }
+  .compass-footer-actions > :last-child { flex: 1; }
+}
+@media (max-height: 599px) {
+  .compass-wizard-header #compass-title { font-size: calc(var(--text-heading) * .75); }
+  .compass-wizard-header { padding-block: var(--ds-space-sm); }
+  .compass-header-eyebrow, .compass-header-intro { display: none; }
+  .compass-wizard-footer { padding-block: var(--ds-space-sm); }
+  .compass-footer-note { display: none; }
+}
+/* At extreme zoom or with a short software-keyboard viewport, a single
+   scroller is safer than letting fixed chrome squeeze the form to nothing. */
+@media (max-height: 479px) {
+  body dialog.compass-dialog:modal { overflow-y: auto; }
+  body dialog.compass-dialog:modal .compass-panel { height: auto; max-height: none; overflow: visible; }
+  .compass-wizard-layout { flex: none; grid-template-rows: auto; }
+  .compass-step-nav, .compass-step-body { overflow: visible; }
+  .compass-summary-content[data-expanded="true"] { max-height: none; }
+}

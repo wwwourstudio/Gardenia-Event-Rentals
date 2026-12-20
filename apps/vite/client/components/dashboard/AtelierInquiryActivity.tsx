@@ -1,0 +1,26 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { atelierBoardText, useAtelierActivity } from "../../lib/atelier-boards";
+
+export function AtelierInquiryActivity() {
+  const { briefs } = useAtelierActivity();
+  const [limit, setLimit] = useState(10);
+  const [status, setStatus] = useState("all");
+  const accepted = briefs.filter(brief => brief.status === "accepted");
+  const counts = new Map<string, number>();
+  accepted.forEach(brief => new Set(brief.board.picks.filter(pick => pick.selected).map(pick => pick.category)).forEach(category => counts.set(category, (counts.get(category) || 0) + 1)));
+  const categories = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const filtered = briefs.filter(brief => status === "all" || brief.status === status);
+  return <section aria-labelledby="atelier-briefs-heading" className="grid items-start gap-ds-xl xl:grid-cols-[minmax(0,1fr)_minmax(0,32%)]">
+    <div className="min-w-0 border border-border bg-card">
+      <header className="flex flex-wrap items-end justify-between gap-ds-lg border-b border-border p-ds-lg"><div><h2 id="atelier-briefs-heading" className="workspace-section-title">Brief handoffs</h2><p className="type-body mt-ds-sm text-muted-foreground">One record per inquiry reference, with its design snapshot.</p></div><div className="ds-field"><label htmlFor="atelier-handoff-status" className="ds-field-label">Sending outcome</label><select id="atelier-handoff-status" value={status} onChange={event => { setStatus(event.target.value); setLimit(10); }} className="ds-input type-body min-h-12"><option value="all">All outcomes</option><option value="accepted">Service accepted</option><option value="prepared">Email prepared · not submitted</option><option value="unconfirmed">Delivery not confirmed</option></select></div></header>
+      {filtered.length ? <ul className="divide-y divide-border">{filtered.slice(0, limit).map((brief, index) => <li key={brief.reference} data-brief-reference={brief.reference} className="p-ds-lg">
+        <div className="flex flex-wrap items-start justify-between gap-ds-md"><div><p className="type-label">{brief.reference}</p><h3 className="type-label mt-ds-sm">{brief.board.title}</h3><p className="type-caption mt-ds-sm text-muted-foreground"><time dateTime={brief.updatedAt}>{new Date(brief.updatedAt).toLocaleString()}</time></p></div><p data-outcome={brief.status} className="type-label border border-border bg-secondary px-ds-md py-ds-sm data-[outcome=accepted]:bg-success data-[outcome=accepted]:text-success-foreground data-[outcome=unconfirmed]:bg-warning data-[outcome=unconfirmed]:text-warning-foreground">{brief.status === "accepted" ? "Hosted service accepted" : brief.status === "prepared" ? "Email prepared · not submitted" : "Delivery not confirmed"}</p></div>
+        <details className="mt-ds-md"><summary className="type-label min-h-11 cursor-pointer py-ds-sm underline underline-offset-4">View the attached design snapshot</summary><p className="type-body whitespace-pre-wrap break-words border border-border bg-secondary p-ds-lg text-muted-foreground">{atelierBoardText(brief.board)}</p></details>
+        {brief.status === "unconfirmed" && <p className="type-caption mt-ds-sm text-warning-foreground">Check the inquiry reference before asking the client to resend; delivery may be uncertain.</p>}
+      </li>)}</ul> : <p className="type-body p-ds-lg text-muted-foreground">{briefs.length ? "No handoffs have this outcome." : "No ATELIER inquiries have been prepared on this browser yet. Saved boards are not submitted briefs."}</p>}
+      <footer className="flex flex-wrap items-center justify-between gap-ds-md border-t border-border p-ds-lg"><p className="type-caption text-muted-foreground">{`${Math.min(limit, filtered.length)} of ${filtered.length} recorded handoffs`}</p>{filtered.length > limit && <button type="button" onClick={() => setLimit(value => value + 10)} className="ds-button ds-button-secondary min-h-12">Show 10 more</button>}<Link to="/dashboard/quotes" className="type-label inline-flex min-h-11 items-center underline underline-offset-4">Open quote desk</Link></footer>
+    </div>
+    <aside aria-labelledby="atelier-category-heading" className="border border-border bg-card p-ds-lg"><h2 id="atelier-category-heading" className="workspace-section-title">Requested categories</h2><p className="type-body mt-ds-sm text-muted-foreground">Selected rental references in service-accepted ATELIER briefs. Each category counts once per brief, not once per item.</p>{categories.length ? <ol className="mt-ds-lg divide-y divide-border">{categories.map(([category, count], index) => <li key={category} className="flex justify-between gap-ds-md py-ds-md"><span className="type-label min-w-0 break-words">{category}</span><span className="type-body shrink-0 tabular-nums">{count}</span></li>)}</ol> : <p className="type-body mt-ds-lg border-t border-border pt-ds-lg text-muted-foreground">No requested-category data yet. Saved inspiration and prepared emails are excluded.</p>}<p className="type-caption mt-ds-lg border-t border-border pt-ds-md text-muted-foreground">No visitor tracking service is connected. These are device-local workflow counts, not sitewide demand or sales.</p></aside>
+  </section>;
+}

@@ -1,0 +1,109 @@
+/* Public composition only; all visual tokens remain design-system owned. */
+.gardenia-site .public-hero { padding-top: clamp(var(--ds-space-xl), 3%, var(--ds-space-2xl)); padding-bottom: clamp(var(--ds-space-2xl), 6.5%, var(--ds-space-3xl)); }
+.gardenia-site .home-stage { padding-block: var(--ds-space-xl); }
+/* Responsive role defaults belong below utilities. A locally authored title
+   size must not be silently defeated by an unlayered site-wide selector. */
+@layer components {
+  .gardenia-site .type-display { font-size: clamp(var(--text-heading), 7.25vw, var(--text-display)); }
+  .gardenia-site .type-heading { font-size: clamp(calc(var(--text-body) * 2), 3.35vw, var(--text-heading)); }
+  /* Legacy public panel/card headings used the 14px label role. Give these
+     semantic headings the actual heading role without enlarging form labels,
+     navigation, overlines, prices or Studio workspace titles. Local utilities
+     remain above this baseline and can edit an individual heading. */
+  .gardenia-site :is(h2, h3, h4, h5, h6):where(.type-label, .type-body, .type-caption) {
+    font-family: var(--font-heading);
+    font-style: var(--font-style-heading);
+    font-weight: var(--font-weight-heading);
+    line-height: var(--text-heading--line-height);
+    letter-spacing: var(--text-heading--letter-spacing);
+    font-size: calc(var(--text-heading) * 7 / 12);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .gardenia-site h2:where(.type-label, .type-body, .type-caption) {
+    font-size: clamp(calc(var(--text-heading) * 2 / 3), 3vw, calc(var(--text-heading) * .75));
+  }
+  .gardenia-site h3:where(.type-label, .type-body, .type-caption) {
+    font-size: clamp(calc(var(--text-heading) * 7 / 12), 2.5vw, calc(var(--text-heading) * 2 / 3));
+  }
+}
+/* Relative type grows with the canvas, but never becomes tiny on phones or
+   oversized at browser zoom. Cards can opt into their own container scale. */
+#gardenia-top.gardenia-site :is(h1, h2, h3, h4, h5, h6).type-heading:not(.public-card-title) {
+  font-size: clamp(calc(var(--text-heading) * 2 / 3), calc(var(--text-body) * 1.5 + 1.4vw), var(--text-heading));
+  overflow-wrap: break-word;
+}
+.home-stage-mosaic { min-height: 0; }
+.home-stage-main { aspect-ratio: 4 / 5; }
+.home-stage-detail { aspect-ratio: 3 / 4; }
+.gardenia-site main [id] { scroll-margin-top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-lg)); }
+.gardenia-site .public-hero-title { max-width: 100%; font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display)); line-height: var(--text-display--line-height); letter-spacing: var(--text-display--letter-spacing); font-weight: var(--font-weight-display); text-wrap: balance; overflow-wrap: break-word; }
+.gardenia-site #page-content { scroll-margin-top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-md)); }
+.gardenia-site:not([data-public-path="/"]) #page-content:focus-visible { outline: 2px solid var(--ring); outline-offset: calc(-1 * var(--ds-space-xs)); }
+/* Home's programmatically focused content landmark must not draw a frame
+   around the whole page. Individual links and controls retain focus rings. */
+.gardenia-site[data-public-path="/"] #page-content:focus { outline: none; }
+.gardenia-site main :where(.grid, .flex) > :where(div, section, article, figure, aside, form, fieldset) { min-width: 0; }
+.gardenia-site main :where(figure) { min-width: 0; }
+.gardenia-site main :where(textarea) { resize: vertical; }
+.gardenia-site main :where(.type-body) { overflow-wrap: break-word; }
+.gardenia-site .public-hero-actions { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ds-space-xl); row-gap: var(--ds-space-md); }
+.gardenia-site .planning-input { min-height: var(--ds-space-2xl); width: 100%; min-width: 0; }
+.gardenia-site .public-tool-link:hover { background: var(--secondary); }
+.gardenia-site .public-tool-link:focus-visible { outline-offset: calc(-1 * var(--ds-space-xs)); }
+/* Native keyboard scrolling must leave the focused link/field clear of the
+   masthead, even when the target is not an authored fragment destination. */
+.gardenia-site #page-content :where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block-start: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-md));
+  scroll-margin-block-end: var(--ds-space-xl);
+}
+/* Dialog controls have their own viewport; the document header is not above
+   them in the top layer. Retain local focus breathing room instead. */
+.gardenia-site #page-content dialog :where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block: var(--ds-space-md);
+}
+/* The native modal owns focus; only its results pane scrolls. */
+.gardenia-site .public-search {
+  width: 96%;
+  max-width: max(var(--container-3xl), 56%);
+  margin-block-start: min(var(--ds-space-2xl), 6dvh);
+  margin-block-end: auto;
+  max-height: min(calc(var(--ds-space-3xl) * 5), calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-2xl) * 2));
+}
+.gardenia-site .public-search[open] { display: flex; flex-direction: column; }
+.gardenia-site .public-search::backdrop { background: color-mix(in srgb, var(--primary) 65%, transparent); }
+.gardenia-site .public-search #gardenia-search-results {
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--ds-space-md);
+  scrollbar-width: thin;
+}
+.gardenia-site .public-search a:focus-visible { outline-offset: calc(-1 * var(--ds-space-xs)); }
+@media (min-width: 768px) {
+  .gardenia-site .public-story-title { font-size: clamp(var(--text-heading), 5vw, calc(var(--text-heading) * 1.5)); line-height: var(--text-heading--line-height); }
+}
+@media (min-width: 1024px) {
+  .home-stage-layout { min-height: 0; }
+  .home-stage-mosaic { height: auto; }
+  .home-stage-main { aspect-ratio: 4 / 5; height: auto; }
+  .home-stage-detail { aspect-ratio: 4 / 5; }
+  .public-gallery-portrait { width: 100%; height: auto; aspect-ratio: 4 / 5; }
+  .public-gallery-detail { aspect-ratio: 2 / 1; }
+  .public-service-image { aspect-ratio: 6 / 5; }
+}
+@media (max-height: 600px) {
+  /* A sticky masthead must not consume a zoomed or landscape workspace. */
+  .gardenia-site .gardenia-navigation { position: relative; }
+  .gardenia-site { --public-header-offset: 0px; }
+}
+@media (max-width: 639px) {
+  .gardenia-site .public-hero-actions { align-items: flex-start; flex-direction: column; }
+  .gardenia-site .public-hero-actions .ds-button { width: 100%; white-space: normal; }
+  .home-stage-mosaic { margin-top: var(--ds-space-sm); }
+  .gardenia-site .public-search { width: calc(100vw - var(--ds-space-md)); margin-block-start: var(--ds-space-sm); max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-md)); }
+}
+@media (max-width: 359px) {
+  .gardenia-site .gardenia-header-grid { column-gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-site .public-tool-link { transition: none; }
+}

@@ -1,0 +1,48 @@
+/* A dark navigation surface only, using the existing Gardenia palette. */
+.gardenia-owner #owner-sidebar.owner-sidebar {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  overflow: hidden;
+}
+.gardenia-owner #owner-sidebar.owner-sidebar .owner-sidebar-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary-foreground) 35%, transparent) transparent;
+  scroll-padding-block: var(--ds-space-md);
+}
+/* Preserve the design-system button geometry on this inverse surface. */
+.gardenia-owner #owner-sidebar .sidebar-icon-button,
+.gardenia-owner #owner-sidebar .sidebar-search {
+  color: var(--primary-foreground);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
+}
+.gardenia-owner #owner-sidebar .sidebar-icon-button {
+  min-height: 44px;
+  border-color: transparent;
+}
+.gardenia-owner #owner-sidebar .sidebar-icon-button:hover,
+.gardenia-owner #owner-sidebar .sidebar-search:hover {
+  color: var(--primary-foreground);
+  background: color-mix(in srgb, var(--primary-foreground) 10%, transparent);
+  border-color: color-mix(in srgb, var(--primary-foreground) 60%, transparent);
+}
+.gardenia-owner #owner-sidebar.owner-sidebar :where(a, button):focus-visible {
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: -2px;
+}
+.gardenia-owner #owner-sidebar.owner-sidebar .sidebar-nav-link[aria-current="page"]:focus-visible {
+  outline-color: var(--primary);
+}
+.gardenia-owner #owner-sidebar.owner-sidebar[data-compact="true"] .sidebar-nav-link {
+  min-height: var(--ds-space-2xl);
+}
+@media (max-height: 760px) {
+  .gardenia-owner #owner-sidebar.owner-sidebar > div:last-child > a:first-child { display: none; }
+}
+@media (forced-colors: active) {
+  .gardenia-owner #owner-sidebar .sidebar-nav-link[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

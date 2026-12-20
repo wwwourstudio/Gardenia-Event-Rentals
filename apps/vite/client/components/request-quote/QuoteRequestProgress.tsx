@@ -1,0 +1,14 @@
+import { Check } from "lucide-react";
+import type { QuoteRequestController } from "./useQuoteRequest";
+
+export function QuoteRequestProgress({ controller }: { controller: QuoteRequestController }) {
+  const { step, furthest, sending, result, navigateStep } = controller;
+  return <nav aria-label="Inquiry steps" className="border-b border-border bg-background px-ds-md pt-ds-sm md:px-ds-xl">
+    <ol className="grid grid-cols-4 gap-ds-sm">
+      <li><button type="button" disabled={sending || Boolean(result)} aria-current={step === 0 && !result ? "step" : undefined} onClick={() => navigateStep(0)} className="flex min-h-14 w-full flex-col items-center justify-center gap-ds-xs border-b-2 border-transparent py-ds-sm text-muted-foreground aria-[current=step]:border-primary aria-[current=step]:text-foreground disabled:cursor-default sm:flex-row sm:gap-ds-sm"><span aria-hidden="true" className="type-caption">{furthest > 0 || result ? <Check size={15} /> : "01"}</span><span className="type-label">Event</span></button></li>
+      <li><button type="button" disabled={furthest < 1 || sending || Boolean(result)} aria-current={step === 1 && !result ? "step" : undefined} onClick={() => navigateStep(1)} className="flex min-h-14 w-full flex-col items-center justify-center gap-ds-xs border-b-2 border-transparent py-ds-sm text-muted-foreground aria-[current=step]:border-primary aria-[current=step]:text-foreground disabled:cursor-default disabled:opacity-50 sm:flex-row sm:gap-ds-sm"><span aria-hidden="true" className="type-caption">{furthest > 1 || result ? <Check size={15} /> : "02"}</span><span className="type-label">Design</span></button></li>
+      <li><button type="button" disabled={furthest < 2 || sending || Boolean(result)} aria-current={step === 2 && !result ? "step" : undefined} onClick={() => navigateStep(2)} className="flex min-h-14 w-full flex-col items-center justify-center gap-ds-xs border-b-2 border-transparent py-ds-sm text-muted-foreground aria-[current=step]:border-primary aria-[current=step]:text-foreground disabled:cursor-default disabled:opacity-50 sm:flex-row sm:gap-ds-sm"><span aria-hidden="true" className="type-caption">{furthest > 2 || result ? <Check size={15} /> : "03"}</span><span className="type-label">Contact</span></button></li>
+      <li><button type="button" disabled={furthest < 3 || sending || Boolean(result)} aria-current={step === 3 ? "step" : undefined} onClick={() => navigateStep(3)} className="flex min-h-14 w-full flex-col items-center justify-center gap-ds-xs border-b-2 border-transparent py-ds-sm text-muted-foreground aria-[current=step]:border-primary aria-[current=step]:text-foreground disabled:cursor-default disabled:opacity-50 sm:flex-row sm:gap-ds-sm"><span aria-hidden="true" className="type-caption">{result ? <Check size={15} /> : "04"}</span><span className="type-label">Review</span></button></li>
+    </ol>
+  </nav>;
+}

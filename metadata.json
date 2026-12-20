@@ -1,0 +1,6 @@
+{
+  "name": "Gardenia Event Decor",
+  "description": "Dallas event rentals, floral design, bespoke installations, and studio operations dashboard for Gardenia Event Decor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

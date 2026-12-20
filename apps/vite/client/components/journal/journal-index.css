@@ -1,0 +1,83 @@
+/* Index-only composition: retain the shared Gardenia theme and article reader.
+   The masthead intentionally overrides the legacy full-viewport hero rule so
+   the featured story is visible without scrolling through an empty screen. */
+#gardenia-top.gardenia-site .journal-index .journal-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  padding-inline: 0;
+}
+#gardenia-top.gardenia-site .journal-index > .journal-index-masthead {
+  display: block;
+  min-block-size: 0;
+  padding-block: clamp(var(--ds-space-2xl), 5vw, var(--ds-space-3xl)) var(--ds-space-2xl);
+}
+#gardenia-top.gardenia-site .journal-index .journal-index-title {
+  font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display));
+  line-height: var(--text-display--line-height);
+}
+#gardenia-top.gardenia-site .journal-index .journal-browse-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22%);
+  align-items: end;
+  gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site .journal-index .journal-feature-title {
+  font-size: var(--text-heading);
+}
+#gardenia-top.gardenia-site .journal-index #journal-results-heading {
+  font-size: calc(var(--text-heading) * .75);
+}
+#gardenia-top.gardenia-site .journal-index .journal-story-tile .journal-tile-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+}
+#gardenia-top.gardenia-site .journal-index .journal-search .ds-input {
+  /* Shared form rules reserve less space than this icon-bearing input needs. */
+  padding-inline: var(--ds-space-2xl);
+}
+#gardenia-top.gardenia-site .journal-index .journal-library {
+  padding-bottom: calc(var(--ds-space-2xl) * 2);
+}
+#gardenia-top.gardenia-site .journal-index .journal-stories-grid {
+  /* Leave clearance for the existing whole-card depth effect between rows. */
+  row-gap: calc(var(--ds-space-2xl) + var(--ds-space-md));
+}
+.journal-index .journal-topic-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--ds-space-xs);
+}
+.journal-index .journal-story-tile:focus-within {
+  border-bottom-color: var(--foreground);
+}
+@media (max-width: 1279px) {
+  #gardenia-top.gardenia-site .journal-index .journal-browse-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-lg);
+  }
+}
+@media (max-width: 1023px) {
+  #gardenia-top.gardenia-site .journal-index > .journal-index-masthead {
+    padding-block: var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site .journal-index .journal-feature-title {
+    font-size: calc(var(--text-heading) * .75);
+  }
+}
+@media (max-width: 767px) {
+  #gardenia-top.gardenia-site .journal-index > .journal-index-masthead {
+    padding-block: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site .journal-index .journal-browse-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-md);
+  }
+  #gardenia-top.gardenia-site .journal-index .journal-feature-title {
+    font-size: calc(var(--text-heading) * 2 / 3);
+  }
+  #gardenia-top.gardenia-site .journal-index .journal-story-tile .journal-tile-title,
+  #gardenia-top.gardenia-site .journal-index #journal-results-heading {
+    font-size: calc(var(--text-heading) * 7 / 12);
+  }
+  #gardenia-top.gardenia-site .journal-index .journal-library {
+    padding-bottom: var(--ds-space-2xl);
+  }
+}

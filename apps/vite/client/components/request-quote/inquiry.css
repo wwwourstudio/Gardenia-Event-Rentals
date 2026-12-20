@@ -1,0 +1,55 @@
+/* Inquiry-only composition. All rhythm and typography derive from the applied system. */
+.gardenia-site .design-inquiry .inquiry-title {
+  font-size: clamp(var(--text-heading), calc(200% + 2.2vw), calc(var(--text-heading) * 1.5));
+}
+.gardenia-site .design-inquiry .inquiry-step-title {
+  font-size: calc(var(--text-heading) * .75);
+}
+.gardenia-site .design-inquiry #quote-request-form {
+  scroll-margin-top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+.gardenia-site .design-inquiry .ds-input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.gardenia-site .design-inquiry input[type="date"] {
+  max-width: 100%;
+}
+.design-inquiry .inquiry-board { container: inspiration-board / inline-size; }
+.design-inquiry .inquiry-board :is(input, textarea, li) { min-inline-size: 0; }
+.gardenia-site .design-inquiry #rq-board-heading { font-size: calc(var(--text-heading) * .75); }
+.design-inquiry .inquiry-board-drop { overflow-wrap: anywhere; }
+.design-inquiry :is(.inquiry-board, #rq-board-review-heading) { scroll-margin-top: var(--public-header-offset, var(--ds-space-3xl)); }
+.design-inquiry .inquiry-board :is(button, a, input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+@container inspiration-board (min-width: 42rem) {
+  .inquiry-board-drop { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@container inspiration-board (max-width: 34rem) {
+  .inquiry-board-heading-grid,
+  .inquiry-board-photos { grid-template-columns: minmax(0, 1fr); }
+  .inquiry-board-heading-grid > * { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .design-inquiry nav[aria-label="Inquiry steps"] { padding-inline: var(--ds-space-xs); padding-block-start: 0; }
+  .design-inquiry nav[aria-label="Inquiry steps"] ol { gap: 0; }
+  .design-inquiry nav[aria-label="Inquiry steps"] button { min-block-size: var(--ds-space-2xl); padding-inline: 0; gap: 0; }
+  .design-inquiry nav[aria-label="Inquiry steps"] .type-label { font-size: var(--text-caption, 0.875rem); letter-spacing: 0; overflow-wrap: anywhere; text-align: center; }
+  .design-inquiry #quote-request-form form { padding: var(--ds-space-md); }
+  .design-inquiry .inquiry-actions > button:not(.ds-button) { justify-content: flex-start; }
+  .design-inquiry #quote-request-form :where(.ds-field > p[id$="-error"], fieldset > p[id$="-error"], .quote-validation-issue a) { font-size: var(--text-caption, 0.875rem); letter-spacing: 0; }
+  .design-inquiry #quote-request-form fieldset .grid > label { min-inline-size: 0; }
+}
+@media (max-width: 400px) {
+  /* 375px: the step number is decorative; the label carries the meaning. */
+  .design-inquiry nav[aria-label="Inquiry steps"] button > span[aria-hidden="true"] { display: none; }
+}
+@media (max-width: 639px) {
+  .gardenia-site .design-inquiry .inquiry-step-title {
+    font-size: calc(var(--text-heading) * 2 / 3);
+  }
+  .gardenia-site .design-inquiry .inquiry-actions > .ds-button {
+    width: 100%;
+  }
+}

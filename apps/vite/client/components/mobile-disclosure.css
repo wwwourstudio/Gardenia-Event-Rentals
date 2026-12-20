@@ -1,0 +1,37 @@
+/* Responsive disclosure is composition, not a second visual theme. */
+@media (min-width: 768px) {
+  .mobile-disclosure,
+  .mobile-disclosure > .mobile-disclosure-content { display: contents; }
+  .mobile-disclosure > .mobile-disclosure-summary { display: none; }
+}
+@media (max-width: 767px) {
+  .mobile-disclosure {
+    min-width: 0;
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+  .mobile-disclosure > .mobile-disclosure-summary {
+    display: flex;
+    min-height: calc(var(--ds-space-2xl) + var(--ds-space-sm));
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-md);
+    padding: var(--ds-space-sm) 5%;
+    cursor: pointer;
+    list-style: none;
+    touch-action: manipulation;
+  }
+  .mobile-disclosure-summary::-webkit-details-marker { display: none; }
+  .mobile-disclosure-summary::marker { content: ""; }
+  .mobile-disclosure-summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .mobile-disclosure[open] > .mobile-disclosure-summary > svg { transform: rotate(45deg); }
+  .mobile-disclosure > .mobile-disclosure-content { min-width: 0; }
+  .mobile-disclosure:not([open]) > .mobile-disclosure-content { display: none; }
+  .mobile-disclosure[data-layout="inline"] > .mobile-disclosure-summary,
+  .mobile-disclosure[data-layout="footer"] > .mobile-disclosure-summary { padding-inline: 0; }
+  .mobile-disclosure[data-layout="inline"] > .mobile-disclosure-content { padding-block: var(--ds-space-md); }
+  .site-footer .mobile-disclosure { border-color: color-mix(in srgb, var(--primary-foreground) 20%, transparent); }
+  .site-footer .mobile-disclosure-summary:focus-visible { outline-color: var(--primary-foreground); }
+  .site-footer .mobile-disclosure-summary { justify-content: center; }
+  .site-footer .mobile-disclosure-content { padding-bottom: var(--ds-space-md); }
+}

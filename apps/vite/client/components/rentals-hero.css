@@ -1,0 +1,28 @@
+/* Rentals hero only. The shared design system owns palette, type and rhythm. */
+.rentals-stage-gallery {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.rentals-stage-main {
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .gardenia-site .rentals-stage-main { aspect-ratio: 16 / 9; }
+}
+
+@media (max-width: 639px) {
+  .gardenia-site .rentals-stage-gallery figcaption > div { row-gap: 0; }
+}
+
+@media (min-width: 1024px) {
+  .rentals-stage-layout {
+    /* Editorial photography determines the hero, not a tall editor viewport. */
+    min-height: 0;
+    align-items: center;
+    padding-block: var(--ds-space-2xl);
+  }
+  .rentals-stage-main {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+  }
+}

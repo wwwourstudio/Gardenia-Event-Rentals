@@ -1,0 +1,30 @@
+/* Search-only controls. These selectors deliberately own the properties that
+   shared public control recipes otherwise set; the design tokens stay intact. */
+.gardenia-site .public-search .search-prediction {
+  min-height: calc(var(--ds-space-2xl) - var(--ds-space-xs));
+  border-color: var(--border);
+  padding-inline: var(--ds-space-sm);
+  gap: var(--ds-space-sm);
+}
+.gardenia-site .public-search .search-prediction:hover {
+  background: var(--secondary);
+  border-color: var(--foreground);
+}
+.gardenia-site .public-search .search-scope {
+  min-height: calc(var(--ds-space-2xl) - var(--ds-space-xs));
+  padding-block: var(--ds-space-xs);
+}
+.gardenia-site .public-search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.gardenia-site .public-search #gardenia-search-results {
+  max-height: calc(var(--ds-space-2xl) * 5 + var(--ds-space-sm));
+}
+@media (max-height: 479px) {
+  .gardenia-site .public-search[open] { overflow-y: auto; }
+  .gardenia-site .public-search #gardenia-search-results {
+    flex-shrink: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+}

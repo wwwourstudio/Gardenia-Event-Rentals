@@ -1,0 +1,212 @@
+/* Homepage composition only. Keep Gardenia's shared design tokens and scope
+   layout ownership above legacy public rules, regardless of import order. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .editorial-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .editorial-shell-wide { max-width: var(--public-photo-max); }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial > :is(section, nav) {
+  scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Bound the opening on tall editor canvases, but retain the airy viewport
+     composition on an ordinary desktop. No content is height-clipped. */
+  min-block-size: min(calc(100svh - var(--public-header-offset, 0px)), calc(var(--ds-space-3xl) * 7));
+  padding-block: clamp(var(--ds-space-2xl), 5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-layout {
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  column-gap: 4%;
+  row-gap: var(--ds-space-2xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: var(--ds-space-lg);
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-main { height: auto; aspect-ratio: 4 / 5; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-detail { height: auto; aspect-ratio: 4 / 3; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-floral { aspect-ratio: 3 / 2; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial :is(.home-hero-title, .home-invitation-title) {
+  font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display));
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: var(--font-weight-display);
+}
+/* Category and product names stay subordinate to section headings. The
+   route specificity deliberately beats the public type-heading fallback. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-item-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+  line-height: var(--text-heading--line-height);
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial :is(#home-collections, #home-services, #home-gallery, #story, #how-it-works, #home-questions) {
+  padding-block: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+/* Collection and featured pieces read as one browsing chapter. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial #home-collections { padding-bottom: var(--ds-space-2xl); }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-featured-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-xs)), 1fr));
+  column-gap: 3%;
+  row-gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-featured-image { aspect-ratio: 5 / 4; }
+.home-editorial .home-featured-item { display: flex; flex-direction: column; }
+
+/* One asymmetric gallery spread; captions live outside the image crops. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-photo-band-grid {
+  aspect-ratio: 2 / 1;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-photo-band-grid > a { aspect-ratio: auto; }
+.home-editorial .home-moment { display: block; }
+.home-editorial .home-moment:hover { text-decoration: underline; text-underline-offset: var(--ds-space-xs); }
+
+/* Task-first rental finder, not another framed form panel. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-finder-section { padding-block: var(--ds-space-2xl); }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial #home-compass {
+  padding-block: clamp(var(--ds-space-2xl), 5vw, calc(var(--ds-space-2xl) * 2));
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder { padding: 0; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder .ds-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--ds-space-2xl);
+  padding: var(--ds-space-sm) var(--ds-space-md);
+  border: 1px solid var(--input);
+  background: var(--background);
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder .ds-input:hover:not(:disabled) { border-color: var(--foreground); }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder .ds-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder .ds-input[aria-invalid="true"] { border-color: var(--destructive); }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-rental-finder .ds-input[aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
+.home-editorial .home-process-panel { min-height: 0; }
+.home-editorial .ds-tab { min-width: 0; white-space: normal; text-align: center; }
+.home-editorial [role="tabpanel"][hidden] { display: none; }
+.home-editorial .home-step {
+  display: grid;
+  grid-template-columns: var(--ds-space-xl) minmax(0, 1fr);
+  column-gap: var(--ds-space-md);
+  align-items: baseline;
+}
+.home-editorial .home-step > :not(span) { grid-column: 2; }
+.home-editorial .home-step:first-child { border-top: 1px solid var(--border); }
+.home-editorial summary::-webkit-details-marker { display: none; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial :is(summary, [role="tabpanel"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.home-editorial summary:hover { text-decoration: underline; text-underline-offset: var(--ds-space-xs); }
+.home-editorial :is(.photo-link, .home-moment):focus-visible { outline: 2px solid var(--ring); outline-offset: var(--ds-space-xs); }
+
+/* Inverse actions stay square and shadowless. */
+#gardenia-top .home-editorial .home-light-action { background: transparent; color: var(--primary-foreground); border-color: var(--primary-foreground); }
+#gardenia-top .home-editorial .home-light-action:hover { background: var(--primary-foreground); color: var(--primary); }
+#gardenia-top .home-editorial .home-invitation-action { background: var(--primary-foreground); color: var(--primary); border-color: var(--primary-foreground); }
+#gardenia-top .home-editorial .home-invitation-action:hover { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--secondary); }
+#gardenia-top .home-editorial .home-dark a:focus-visible { outline-color: var(--primary-foreground); }
+/* Only the hero mosaic participates in the existing depth engine. Avoid
+   extra hover zoom, and keep prices, forms and tight photo grids still. */
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .photo-link img { transition: none; }
+#gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .photo-link:hover img { transform: none; }
+
+@media (min-width: 1024px) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-layout { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-collection-grid > a:nth-child(2) { margin-top: var(--ds-space-2xl); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-finder-section { padding-block: calc(var(--ds-space-2xl) * 1.5); }
+}
+@media (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage { min-block-size: 0; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-layout { grid-template-columns: minmax(0, 1fr); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic { max-width: 100%; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-copy { max-width: 42rem; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-finder-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-photo-band-grid {
+    aspect-ratio: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    row-gap: var(--ds-space-lg);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-moment-image { flex: none; aspect-ratio: 3 / 4; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-moment-reception .home-moment-image { aspect-ratio: 5 / 4; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-moment-florals .home-moment-image { aspect-ratio: 16 / 9; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-featured-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-xs)), 1fr)); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-featured-image { aspect-ratio: 4 / 3; }
+}
+@media (max-width: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage { padding-block: var(--ds-space-xl); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-layout { row-gap: var(--ds-space-xl); }
+  /* At 375px the copy has 343px of usable width. Keep the 48px title,
+     but open its two lines rather than shrinking the brand typography. */
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-hero-title { line-height: var(--text-heading--line-height); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: var(--ds-space-lg);
+    gap: var(--ds-space-md);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-hero-actions > .ds-button {
+    width: 100%;
+    min-height: var(--ds-space-2xl);
+    white-space: normal;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-hero-actions > a:not(.ds-button) {
+    align-self: flex-start;
+    min-height: var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-hero-inquiry { margin-top: var(--ds-space-md); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-md); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic > figure { grid-column: 1 / -1; }
+  /* A square lead retains more of the portrait; landscape detail crops
+     avoid cutting the tablescape and bouquet into tiny squares. */
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-main { aspect-ratio: 1; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-md); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic > div > figure { margin: 0; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic > div figure > a { aspect-ratio: 4 / 3; }
+  /* Match the depth engine's desktop-only gate, including narrow windows
+     with a mouse. Phone images stay anchored even after a viewport resize. */
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic,
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-mosaic .photo-link {
+    transform: none;
+    animation: none;
+    box-shadow: none;
+    will-change: auto;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-bottom { margin-top: var(--ds-space-xl); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage-bottom > a { display: none; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-stage nav[aria-label="Explore the Home page"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow: visible;
+    gap: var(--ds-space-xs) var(--ds-space-lg);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-finder-fields { grid-template-columns: minmax(0, 1fr); }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-finder-actions > .ds-button { width: 100%; white-space: normal; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-invitation-portrait { max-width: 100%; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-invitation-portrait > div { aspect-ratio: 4 / 3; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-invitation-action { width: 100%; }
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial .home-services-figure > div { aspect-ratio: 4 / 3; }
+}
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  #gardenia-top.gardenia-site[data-public-path="/"] .home-editorial :is(.depth-frame, .depth-layer) { transform: none; will-change: auto; }
+}

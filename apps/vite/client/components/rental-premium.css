@@ -1,0 +1,31 @@
+.quote-paper { width: 794px; min-height: 1123px; box-sizing: border-box; }
+.quote-paper tbody tr { break-inside: avoid; }
+.quote-preview-scroll { overflow-x: auto; }
+.quote-preview-scroll .quote-print-root { width: max-content; margin-inline: auto; }
+.rental-lightbox { max-height: 94dvh; overflow-y: auto; }
+.mobile-booking-bar { padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom)); }
+@media (max-width: 1023px) {
+  .gardenia-site[data-booking="true"] { scroll-padding-bottom: var(--ds-space-3xl); }
+  .gardenia-site[data-booking="true"] input,
+  .gardenia-site[data-booking="true"] textarea,
+  .gardenia-site[data-booking="true"] select { scroll-margin-block: var(--ds-space-3xl); }
+  .gardenia-site[data-booking="true"] .ds-button { white-space: normal; text-align: center; }
+}
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body:has(.quote-print-root) .gardenia-site { overflow: visible; }
+  body:has(.quote-print-root) .gardenia-site > header,
+  body:has(.quote-print-root) .gardenia-site > aside,
+  body:has(.quote-print-root) .gardenia-site > .mobile-consent,
+  body:has(.quote-print-root) .gardenia-site > footer,
+  body:has(.quote-print-root) .gardenia-site > dialog,
+  body:has(.quote-print-root) .gardenia-site > [role="status"],
+  body:has(.quote-print-root) .quote-screen-only { display: none; }
+  body:has(.quote-print-root) main { min-height: 0; }
+  .quote-print-host { border: 0; background: var(--background); }
+  .quote-print-root > .quote-paper + .quote-paper { margin-top: 0; }
+  .quote-preview-scroll { overflow: visible; padding: 0; border: 0; background: var(--background); }
+  .quote-preview-scroll .quote-print-root { width: auto; margin: 0; }
+  .quote-paper { width: 210mm; min-height: 297mm; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; margin: 0; }
+  .quote-paper:last-child { break-after: auto; }
+}

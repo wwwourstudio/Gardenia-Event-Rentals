@@ -1,0 +1,263 @@
+/* Public layout contract. Page compositions consume these layout variables;
+   the design system continues to own color, typography, spacing and radius.
+   Percentages size the canvas; ratios size photography. Readable font bounds,
+   copy measures and accessible tap targets deliberately do not shrink away. */
+.gardenia-site {
+  --public-gutter: clamp(var(--ds-space-md), 4vw, calc(var(--ds-space-xl) * 2));
+  --public-shell-width: calc(100% - var(--public-gutter) * 2);
+  --public-shell-max: 90rem;
+  --public-photo-max: 100rem;
+  --public-section-space: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* This is the shared source of shell dimensions, not a viewport transform.
+   Specific editorial pages reference the same variables in their owners. */
+#gardenia-top.gardenia-site .editorial-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+#gardenia-top.gardenia-site .editorial-shell-wide { max-width: var(--public-photo-max); }
+/* A full-page capture can be thousands of pixels high. Content sets page
+   length; only an editorial opening may use a bounded viewport minimum. */
+#gardenia-top[data-public-layout="fluid"] #page-content main { min-block-size: 0; }
+.gardenia-site :where(h1, h2, h3, h4) { text-wrap: balance; }
+.gardenia-site :where(p.type-body) { text-wrap: pretty; }
+.gardenia-site :where(p.type-body, address.type-body) { max-inline-size: 70ch; }
+.gardenia-site :where(textarea) { resize: vertical; }
+.gardenia-site :where(svg) { flex-shrink: 0; }
+
+.gardenia-site :where(.grid, .flex) > * { min-inline-size: 0; }
+.gardenia-site :where(fieldset, picture) { min-inline-size: 0; max-inline-size: 100%; }
+.gardenia-site picture { display: block; }
+.gardenia-site :where(img, video) { max-inline-size: 100%; }
+.gardenia-site :where(img) { vertical-align: middle; }
+.gardenia-site :where(p, li, dd, address, figcaption) { overflow-wrap: break-word; }
+.gardenia-site :where(a, button, summary, label) { touch-action: manipulation; }
+.gardenia-site :where(input, textarea, select) { box-sizing: border-box; }
+.gardenia-site :where(button, a, summary) { overflow-wrap: break-word; }
+.gardenia-site :where(img, video, iframe) { display: block; }
+.gardenia-site :where(input[type="date"], input[type="datetime-local"], input[type="time"]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.gardenia-site input::-webkit-date-and-time-value { min-height: 1lh; text-align: start; }
+
+/* A percentage gutter is shared by every public route and both header rows.
+   Nested shells stay full-width, so forms never receive a second gutter. */
+#gardenia-top.gardenia-site[data-public-layout="fluid"] .editorial-shell .editorial-shell { width: 100%; max-width: 100%; padding-inline: 0; }
+#gardenia-top .navigation-shell.editorial-shell,
+#gardenia-top .navigation-topbar-shell.editorial-shell { padding-inline: 0; }
+
+/* Multi-column photo compositions retain their deliberately unequal spans. */
+#gardenia-top main :is(.home-stage-layout, .rentals-stage-layout, .services-hero-layout,
+  .public-hero > .grid, section > .editorial-shell.grid, .editorial-shell > .grid) {
+  column-gap: clamp(var(--ds-space-md), 2.5%, var(--ds-space-2xl));
+}
+#gardenia-top :is(.about-section, .services-section, #home-collections,
+  #home-services, #home-gallery, #home-questions, #story, #studio-details,
+  #contact-questions) {
+  padding-block: var(--public-section-space);
+}
+
+/* Small surfaces need a smaller editorial scale than a section heading. */
+.gardenia-site .public-card-title {
+  font-size: clamp(calc(var(--text-body) * 1.5), calc(var(--text-body) * 1.25 + 1vw), calc(var(--text-heading) * .75));
+  line-height: var(--text-heading--line-height);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+/* The shared title owner wins over legacy mobile .type-display defaults.
+   Contact/Gallery/inquiry retain their explicitly smaller, task-first scale. */
+#gardenia-top[data-public-layout="fluid"] main .public-hero-title {
+  font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display));
+  line-height: var(--text-display--line-height);
+}
+.gardenia-site .rental-product .public-card-title {
+  font-size: clamp(calc(var(--text-body) * 1.75), calc(var(--text-body) * .75 + 5cqi), calc(var(--text-heading) * .75));
+}
+.gardenia-site .rental-card-actions input[type="number"] {
+  width: calc(5ch + var(--ds-space-md));
+  padding-inline: var(--ds-space-sm);
+  flex: none;
+}
+.gardenia-site .footer-heading {
+  font-size: clamp(calc(var(--text-body) * 1.5), calc(var(--text-body) * 1.25 + .6vw), calc(var(--text-body) * 2));
+}
+.gardenia-site :is(.ds-button, .ds-tab, .public-hero-actions) > svg {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* Footer inquiry is intentionally inverse; keep its fill and text paired. */
+.gardenia-site .footer-inquiry {
+  background: transparent;
+  color: var(--primary-foreground);
+  border-color: var(--primary-foreground);
+}
+.gardenia-site .footer-inquiry:hover {
+  background: var(--primary-foreground);
+  color: var(--primary);
+  border-color: var(--primary-foreground);
+}
+#gardenia-top .footer-layout {
+  padding-block: clamp(var(--ds-space-xl), 4vw, calc(var(--ds-space-xl) * 2));
+  row-gap: var(--ds-space-xl);
+}
+
+/* Use a proportional filter rail instead of the old fixed-width column. */
+@media (min-width: 64rem) {
+  #gardenia-top .rentals-editorial .rental-browse-layout {
+    grid-template-columns: minmax(0, 21%) minmax(0, 1fr);
+    column-gap: 3%;
+  }
+  #gardenia-top .rentals-editorial .rental-browse-layout[data-empty="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Let panels choose their own form density, rather than assuming a large
+   viewport means a large form beside another panel. */
+.gardenia-site .atelier-event-form { container: atelier-event / inline-size; }
+.gardenia-site #atelier-design-board { container: atelier-design / inline-size; }
+@container atelier-event (max-width: 48rem) {
+  .atelier-event-story { grid-template-columns: minmax(0, 1fr); }
+  .atelier-event-story > * { grid-column: 1 / -1; }
+  .atelier-event-story > figure { width: 65%; justify-self: start; }
+  .atelier-event-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atelier-event-fields > * { grid-column: auto; }
+}
+@container atelier-event (max-width: 30rem) {
+  .atelier-event-fields { grid-template-columns: minmax(0, 1fr); }
+  .atelier-event-story > figure { width: 100%; }
+}
+@container atelier-design (max-width: 48rem) {
+  #atelier-design-board .atelier-board-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #atelier-design-board .atelier-board-actions > :is(a, button) { width: 100%; }
+  #atelier-design-board .atelier-board-actions > .ds-button-primary { grid-column: 1 / -1; }
+}
+
+/* A broad, percentage-sized quote drawer becomes full-width on phones. */
+#gardenia-top dialog.rental-bag {
+  width: min(100%, max(34%, 30rem));
+  max-width: 100%;
+}
+#gardenia-top .mobile-bag-line { grid-template-columns: 20% minmax(0, 1fr); }
+
+/* Tabs and tool choices may wrap; no essential option disappears offscreen.
+   Native menus and page-specific gallery/rental filters keep their own flow. */
+#gardenia-top[data-public-layout="fluid"] .ds-tab-list { flex-wrap: wrap; }
+#gardenia-top[data-public-layout="fluid"] .ds-tab { flex: 1 1 auto; white-space: normal; }
+#gardenia-top[data-public-layout="fluid"] :is(.ds-button, .ds-input, .gardenia-input) {
+  max-inline-size: 100%;
+}
+#gardenia-top[data-public-layout="fluid"] :is(.ds-button, .ds-tab) {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* Keyboard focus must remain visible inside the real, local scroll pane. */
+#gardenia-top[data-public-layout="fluid"] :is(pre, .overflow-x-auto) {
+  max-inline-size: 100%;
+  overscroll-behavior-inline: contain;
+}
+
+@media (max-width: 63.999rem) {
+  #gardenia-top .rentals-editorial .mobile-rental-search { flex-basis: 100%; }
+  #gardenia-top .rentals-editorial .mobile-rental-sort { flex: 1 1 55%; }
+  #gardenia-top .rentals-editorial .mobile-rental-sort > div { width: 100%; }
+  #gardenia-top .rentals-editorial #rental-sort { width: 100%; }
+}
+
+@media (max-width: 47.999rem) {
+  /* Keep the photo-led story on phones, not a list of closed page sections. */
+  #gardenia-top .public-section-group { display: contents; }
+  #gardenia-top main :is(.public-hero, .home-stage, .rentals-stage-layout) {
+    padding-block: var(--ds-space-xl);
+  }
+  #gardenia-top .atelier-hero-figure > div { aspect-ratio: 4 / 3; }
+  #gardenia-top .services-editorial .public-service-image { aspect-ratio: 4 / 3; }
+  #gardenia-top .rental-product-gallery > figure > button {
+    aspect-ratio: 1;
+    max-height: none;
+  }
+  #gardenia-top .rental-quote-dock-content { width: 90%; }
+  #gardenia-top .rental-quote-dock-content > .ds-button { width: 100%; max-width: 100%; }
+  #gardenia-top .site-footer > .editorial-shell > .footer-layout > div:first-child > a { width: 46%; }
+  #gardenia-top dialog.rental-bag { width: 100%; }
+  /* The task-first planning opening should not put a portrait-height image
+     between the visitor and the event brief on a phone. */
+  #gardenia-top[data-public-path="/planner"] .planner-hero-photo { aspect-ratio: 4 / 3; }
+}
+
+@media (max-width: 39.999rem) {
+  #gardenia-top .public-hero-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    width: 100%;
+    row-gap: var(--ds-space-sm);
+  }
+  #gardenia-top .public-hero-actions > .ds-button { width: 100%; }
+  #gardenia-top .public-hero-actions > a:not(.ds-button) { min-height: var(--ds-space-2xl); }
+  #gardenia-top :is(.ds-tab-list, .ds-radio-group) { max-width: 100%; }
+  #gardenia-top[data-public-layout="fluid"] :is(.ds-button, .ds-menu-item, .ds-tab) {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  #gardenia-top[data-public-layout="fluid"] .ds-button {
+    min-height: var(--ds-space-2xl);
+    height: auto;
+    padding-block: var(--ds-space-sm);
+  }
+  #gardenia-top[data-public-layout="fluid"] .ds-input:not(textarea) {
+    min-height: var(--ds-space-2xl);
+    font-size: var(--text-body);
+  }
+  #gardenia-top .explore-account-actions { align-items: stretch; }
+  #gardenia-top .rental-quote-dock-content { column-gap: var(--ds-space-md); }
+  #gardenia-top .mobile-bag-line { column-gap: var(--ds-space-sm); }
+  #gardenia-top .mobile-bag-controls { flex-wrap: wrap; }
+  #gardenia-top[data-public-layout="fluid"] .public-page-navigation > .editorial-shell {
+    flex-wrap: wrap;
+    column-gap: var(--ds-space-sm);
+    row-gap: 0;
+  }
+  #gardenia-top[data-public-layout="fluid"] .public-page-navigation nav { flex: 1 1 45%; }
+  #gardenia-top[data-public-layout="fluid"] .public-page-navigation button { white-space: normal; }
+}
+
+@media (max-height: 38rem) {
+  /* One scrolling document beats a stack of sticky bars when zoomed or when
+     the keyboard is open. No actions, errors or terms are discarded. */
+  #gardenia-top :is(.gardenia-navigation, .services-navigation, .mobile-rental-toolbar) {
+    position: relative;
+    top: auto;
+  }
+  #gardenia-top .rental-quote-dock {
+    position: static;
+    margin-top: var(--ds-space-xl);
+    max-height: none;
+  }
+  #gardenia-top[data-public-layout="fluid"] .contact-inquiry-aside { position: static; }
+  #gardenia-top[data-public-layout="fluid"] #page-content :is(.home-stage, .about-hero, .services-editorial > .public-hero) {
+    min-block-size: 0;
+    padding-block: var(--ds-space-xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  #gardenia-top[data-public-layout="fluid"] :is(.photo-link, .gardenia-photo):hover img {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media print {
+  #gardenia-top .rental-quote-dock { display: none; }
+}

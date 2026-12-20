@@ -1,0 +1,88 @@
+/* Local quote-flow layout refinements; the compiled design tokens are unchanged. */
+.gardenia-site .quote-quantity-input {
+  width: calc(var(--ds-space-2xl) + var(--ds-space-xl));
+  min-height: var(--ds-space-2xl);
+  flex: none;
+  padding-inline: var(--ds-space-md);
+  border-radius: var(--radius-none);
+  text-align: center;
+}
+.gardenia-site :is(.rental-quote-flow, .rental-checkout-flow, #quote-request) :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-site .quote-rental-row { align-content: start; }
+@media (min-width: 1024px) {
+  .gardenia-site .rental-checkout-flow .checkout-summary-column {
+    top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-lg));
+  }
+}
+@media (min-width: 1024px) and (max-height: 900px) {
+  /* A complete estimate can be taller than a short laptop viewport. Let the
+     document carry it so payment terms and support never become trapped. */
+  .gardenia-site .rental-checkout-flow .checkout-summary-column { position: static; }
+}
+
+@media (max-width: 1023px) {
+  .gardenia-site .rental-checkout-flow .checkout-summary-column[data-review="true"] { display: none; }
+  .gardenia-site :is(.rental-checkout-flow, .rental-quote-flow) {
+    padding-bottom: var(--ds-space-2xl);
+  }
+  .gardenia-site :is(.rental-checkout-flow, .rental-quote-flow) .quote-mobile-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--ds-space-md);
+    row-gap: var(--ds-space-sm);
+    padding-inline: var(--ds-space-md);
+  }
+  .gardenia-site :is(.rental-checkout-flow, .rental-quote-flow) .quote-mobile-action > .ds-button {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding-inline: var(--ds-space-md);
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-site :is(.rental-checkout-flow, .rental-quote-flow) .quote-mobile-action > .quote-mobile-guidance {
+    grid-column: 1 / -1;
+  }
+  .gardenia-site[data-keyboard-open="true"] :is(.rental-checkout-flow, .rental-quote-flow) .quote-mobile-action { display: none; }
+  .gardenia-site .quote-review-card {
+    padding: var(--ds-space-md);
+  }
+  .gardenia-site .rental-quote-flow #quote-builder,
+  .gardenia-site .rental-checkout-flow #checkout-form {
+    scroll-margin-bottom: var(--ds-space-3xl);
+  }
+}
+
+@media (max-width: 639px) {
+  .gardenia-site .rental-quote-flow .public-form-actions {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .gardenia-site .rental-quote-flow .public-form-actions > .ds-button {
+    flex: 1 1 100%;
+    gap: var(--ds-space-sm);
+    padding-inline: var(--ds-space-md);
+  }
+  .gardenia-site .rental-checkout-flow .public-form-actions > .ds-button {
+    min-height: var(--ds-space-2xl);
+    gap: var(--ds-space-md);
+    padding-inline: var(--ds-space-md);
+  }
+  .gardenia-site .quote-inquiry-review-header {
+    flex-wrap: wrap;
+    column-gap: var(--ds-space-md);
+    row-gap: var(--ds-space-xs);
+  }
+  .gardenia-site .quote-request-actions > .ds-button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--ds-space-md);
+    gap: var(--ds-space-sm);
+  }
+}
+
+@media print {
+  .gardenia-site .quote-mobile-action { display: none; }
+}

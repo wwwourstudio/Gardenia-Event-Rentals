@@ -1,0 +1,98 @@
+import { assetPath } from "./assetPath";
+import type { GalleryMoment } from "./gallery-portfolio";
+
+// Owner-supplied photographs, grouped by the visible subjects rather than
+// assumed event names, clients, venues, or dates.
+export const uploadedGalleryPhotoBatch = "gardenia-owner-photos-01";
+export const uploadedGalleryPhotos: GalleryMoment[] = [
+  {
+    id: "owner-barn-chandelier",
+    image: assetPath("mercury-attachments/gardenia-barn-chandelier.jpg"),
+    title: "Beneath the Timber Beams",
+    category: "Celebrations",
+    alt: "Timber barn interior with a crystal chandelier, string lights, red flowers and a foliage-framed doorway",
+    note: "Warm timber, chandelier light, and deep red flowers frame a room ready to gather.",
+    layout: "gallery-placement-opening",
+  },
+  {
+    id: "owner-ivory-floral-tables",
+    image: assetPath("mercury-attachments/gardenia-ivory-floral-tables.jpg"),
+    title: "Ivory, Petal by Petal",
+    category: "Florals & details",
+    alt: "An abundant ivory floral centerpiece beside glassware, silver-edged chargers and transparent reception chairs",
+    note: "Creamy blooms meet clear glass and silver-edged place settings.",
+    layout: "gallery-placement-detail",
+  },
+  {
+    id: "owner-greenery-sweetheart-table",
+    image: assetPath("mercury-attachments/gardenia-greenery-sweetheart-table.jpg"),
+    title: "A Table Wrapped in Green",
+    category: "Florals & details",
+    alt: "A wooden sweetheart table dressed with trailing greenery, brass candleholders and woven lanterns beneath a foliage arch",
+    note: "Trailing leaves, brass candleholders, and woven lanterns bring texture to a table for two.",
+    layout: "gallery-placement-table",
+  },
+  {
+    id: "owner-rose-gold-stage",
+    image: assetPath("mercury-attachments/gardenia-rose-gold-celebration-stage.jpg"),
+    title: "A Little Theatre, in Rose",
+    category: "Celebrations",
+    alt: "An ornate white and gold loveseat with purple cushions against rose-gold draping, flowers and magenta lighting",
+    note: "Gathered draping and an ornate loveseat create a vivid celebration backdrop.",
+    layout: "gallery-placement-stage",
+  },
+  {
+    id: "owner-bride-vibrant-bouquet",
+    image: assetPath("mercury-attachments/gardenia-bride-vibrant-bouquet.jpg"),
+    title: "Love in Vivid Color",
+    category: "Weddings",
+    alt: "A smiling bride in a white hat beside her groom, holding a bouquet of red, orange and pink flowers with trailing greenery",
+    note: "A bright bouquet of roses and sculptural blooms brings color to a shared moment.",
+    layout: "gallery-placement-portrait",
+  },
+  {
+    id: "owner-white-orchid-setting",
+    image: assetPath("mercury-attachments/gardenia-white-orchid-sweetheart-setting.jpg"),
+    title: "Orchids in Abundance",
+    category: "Celebrations",
+    alt: "A white tufted sweetheart loveseat surrounded by cascading ivory orchids, roses, white draping and gold candelabras",
+    note: "Cascading orchids and roses surround a white loveseat, with gold candlelight between the blooms.",
+    layout: "gallery-placement-panorama",
+  },
+  {
+    id: "owner-lakeside-wedding",
+    image: assetPath("mercury-attachments/gardenia-lakeside-wedding-greenery.jpg"),
+    title: "A Beginning by the Water",
+    category: "Weddings",
+    alt: "A bride and groom holding hands beneath a white pavilion framed by trailing greenery, with a lake behind them",
+    note: "Airy greenery frames a lakeside view and a quiet moment for two.",
+    layout: "gallery-placement-wedding",
+  },
+  {
+    id: "owner-blush-glass-tablescape",
+    image: assetPath("mercury-attachments/gardenia-blush-rose-glass-tablescape.jpg"),
+    title: "Blush Across the Table",
+    category: "Florals & details",
+    alt: "A glass reception table set with blush napkins, white chargers, tall white candleholders and pink and ivory roses with eucalyptus",
+    note: "Blush napkins and pink roses soften a glass table set with tall white candleholders.",
+    layout: "gallery-placement-candlelight",
+  },
+  {
+    id: "owner-crimson-arch-couple",
+    image: assetPath("mercury-attachments/gardenia-crimson-floral-arch-couple.jpg"),
+    title: "Framed in Crimson",
+    category: "Weddings",
+    alt: "A bride and groom standing beneath an abundant deep red floral arch in front of a decorative gold screen",
+    note: "Deep red flowers and a gold screen frame a wedding portrait with rich, layered color.",
+    layout: "gallery-placement-newlyweds",
+  },
+  {
+    id: "owner-suspended-floral-ceremony",
+    image: assetPath("mercury-attachments/gardenia-suspended-florals-ceremony.jpg"),
+    title: "Under a Canopy of Flowers",
+    category: "Weddings",
+    alt: "An indoor ceremony aisle with white-covered chairs beneath a suspended ring of white flowers and hanging crystal strands",
+    note: "A suspended floral ring draws the eye above a sunlit ceremony aisle.",
+    layout: "gallery-placement-ceremony",
+  },
+];

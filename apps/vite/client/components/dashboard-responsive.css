@@ -1,0 +1,145 @@
+/* Dashboard-only responsive behavior. Keep the compiled Gardenia tokens intact. */
+.gardenia-owner { overflow-wrap: anywhere; }
+.gardenia-owner :where(.grid, .flex, form, fieldset, section, pre) { min-width: 0; }
+.gardenia-owner :where(.grid, .flex) > :where(div, section, article, aside, form, fieldset) { min-width: 0; }
+.gardenia-owner .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) var(--muted);
+}
+.gardenia-owner .overflow-x-auto:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.gardenia-owner .ds-tab-list { max-width: 100%; overflow-x: auto; }
+.gardenia-owner .ds-tab { flex-shrink: 0; }
+.gardenia-owner :where(button, a, input, select, textarea, summary) { touch-action: manipulation; }
+.gardenia-owner .ds-button { min-height: var(--ds-space-2xl); white-space: normal; text-align: center; max-width: 100%; }
+.gardenia-owner .ds-button:hover { transform: none; }
+.gardenia-owner button:not(:disabled) { cursor: pointer; }
+.gardenia-owner .ds-input:not(textarea) { min-height: var(--ds-space-2xl); }
+.gardenia-owner .ds-input { border-color: var(--input); }
+.gardenia-owner .ds-input:hover:not(:disabled):not([aria-invalid="true"]) { border-color: var(--primary); }
+.owner-page-title {
+  font-family: var(--font-label);
+  font-size: clamp(calc(var(--text-body) * 1.5), 2.2vw, calc(var(--text-body) * 2));
+  font-weight: var(--font-weight-label);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+}
+.owner-metric {
+  font-family: var(--font-label);
+  font-size: clamp(calc(var(--text-body) * 1.75), 2.2vw, calc(var(--text-body) * 2));
+  font-weight: var(--font-weight-label);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+}
+.gardenia-owner :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--primary); }
+.gardenia-owner :where(.studio-table) tbody tr:hover { background: var(--secondary); }
+.gardenia-owner :where(.studio-table) tbody tr:focus-within { background: var(--accent); }
+.gardenia-owner .ds-button > svg { flex-shrink: 0; }
+.gardenia-owner :where(a, button, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.gardenia-owner .studio-table td { font-variant-numeric: tabular-nums; }
+.gardenia-owner .ds-tab-list { scroll-padding-inline: var(--ds-space-sm); }
+.gardenia-owner .ds-tab { padding-inline: var(--ds-space-sm); }
+.gardenia-owner .ds-input[aria-invalid="true"] { border-color: var(--destructive); }
+.gardenia-owner .ds-input[aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
+.gardenia-owner textarea { resize: vertical; }
+.gardenia-owner .ds-input:disabled,
+.gardenia-owner fieldset:disabled .ds-input { cursor: not-allowed; opacity: 0.6; }
+.gardenia-owner .ds-button:disabled:hover { transform: none; }
+.gardenia-owner #owner-sidebar :where(a, button):focus-visible { outline-color: var(--ring); }
+.gardenia-owner #owner-sidebar { overscroll-behavior-y: contain; scrollbar-width: thin; }
+.gardenia-owner #owner-sidebar > * { flex-shrink: 0; }
+.gardenia-owner #owner-sidebar nav > a {
+  border-inline-start: 2px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.gardenia-owner #owner-sidebar nav > a[aria-current="page"] { border-inline-start-color: var(--primary); }
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-owner #owner-sidebar nav > a { transition: none; }
+}
+.gardenia-owner [hidden]:not([hidden="until-found"]) { display: none; }
+.gardenia-owner .ds-tab { min-height: var(--ds-space-2xl); }
+.gardenia-owner .ds-radio:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-owner dialog { overscroll-behavior: contain; }
+.gardenia-owner :where(input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (max-width: 1279px) {
+  .gardenia-owner :where(.ds-field, fieldset, form) { min-width: 0; }
+  .gardenia-owner :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) { min-width: 0; max-width: 100%; font-size: var(--text-body); }
+  .gardenia-owner .ds-input:not([type="checkbox"]):not([type="radio"]) { min-height: 48px; width: 100%; }
+  .gardenia-owner textarea { resize: vertical; }
+  .gardenia-owner :where(button, .ds-button, summary, .ds-tab) { min-height: 44px; }
+  .gardenia-owner button:has(> svg:only-child) { min-width: 44px; flex-shrink: 0; }
+  .gardenia-owner input[type="date"], .gardenia-owner input[type="month"] { min-inline-size: 0; }
+  .gardenia-owner :where(input, select, textarea, [id]) { scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--ds-space-md)); }
+  .gardenia-owner[data-keyboard-open="true"] .mobile-owner-header { position: relative; }
+  .gardenia-owner[data-keyboard-open="true"] .mobile-settings-save { position: static; }
+  .gardenia-owner[data-keyboard-open="true"] [id] { scroll-margin-top: var(--ds-space-lg); }
+}
+
+/* Keep the full-width workspace through tablet landscape. The desktop collapsed
+   preference is suspended here, not erased, so opening the drawer shows labels. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .gardenia-owner { display: block; }
+  .gardenia-owner #owner-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: none;
+    width: 18rem;
+    max-width: calc(100% - var(--ds-space-2xl));
+    height: 100dvh;
+    padding-inline: var(--ds-space-lg);
+  }
+  .gardenia-owner #owner-sidebar[data-open="true"] { display: flex; }
+  .gardenia-owner #owner-sidebar button[aria-label="Close navigation"],
+  .gardenia-owner .mobile-owner-header button[aria-controls="owner-sidebar"] { display: flex; }
+  .gardenia-owner #owner-sidebar button[aria-controls="owner-sidebar"] { display: none; }
+  .gardenia-owner > button[aria-label="Close sidebar navigation"] { display: block; }
+  .gardenia-owner .mobile-owner-header { position: sticky; padding-inline: var(--ds-space-lg); }
+  .gardenia-owner #owner-content main { padding-inline: var(--ds-space-lg); }
+}
+
+@media (max-width: 767px) {
+  .gardenia-owner #owner-content main { padding-inline: var(--ds-space-md); }
+  .gardenia-owner #owner-content main.owner-settings-page { padding-inline: 0; }
+  .gardenia-owner .owner-settings-layout { gap: var(--ds-space-xl); }
+  .gardenia-owner .owner-settings-workspace { padding: var(--ds-space-xl) var(--ds-space-md); }
+  .gardenia-owner .owner-settings-header { padding-inline: var(--ds-space-md); }
+  .gardenia-owner .owner-panel-inset { padding: var(--ds-space-md); }
+  .gardenia-owner .mobile-calendar-grid[data-view="month"] { min-width: calc(var(--ds-space-2xl) * 7); }
+  .gardenia-owner .owner-pagination { width: 100%; justify-content: space-between; }
+  .gardenia-owner .owner-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-toolbar > * { min-width: 0; width: 100%; }
+}
+
+@media (max-width: 639px) {
+  .owner-page-title { font-size: calc(var(--text-body) * 1.5); }
+  .gardenia-owner .owner-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); }
+  .gardenia-owner .owner-actions > :where(a, button) { width: 100%; justify-content: center; padding-inline: var(--ds-space-sm); }
+  .gardenia-owner .owner-actions > :where(a, button):last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .gardenia-owner dialog:not(.mobile-product-editor) {
+    max-width: calc(100% - var(--ds-space-md));
+    max-height: calc(100dvh - var(--ds-space-md));
+  }
+  .gardenia-owner dialog .owner-dialog-actions { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .gardenia-owner dialog .owner-dialog-actions > :where(button, a) { width: 100%; justify-content: center; }
+  .gardenia-owner .mobile-settings-save { max-height: 40dvh; overflow-y: auto; }
+  .gardenia-owner .owner-bulk-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .gardenia-owner .owner-bulk-actions > button { width: 100%; padding-inline: var(--ds-space-sm); }
+  .gardenia-owner .owner-calendar-jump { width: 100%; flex-direction: column; align-items: flex-start; }
+  .gardenia-owner .owner-calendar-jump input { width: 100%; }
+  .gardenia-owner .owner-gallery-metrics > div { padding: var(--ds-space-md); }
+}
+
+@media (max-width: 359px) {
+  .gardenia-owner .owner-actions { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .mobile-metric-strip { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-gallery-metrics { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-gallery-metrics > div { border-left: 0; border-bottom: 1px solid var(--border); }
+}

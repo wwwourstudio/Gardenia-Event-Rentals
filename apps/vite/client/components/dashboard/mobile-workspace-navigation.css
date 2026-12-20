@@ -1,0 +1,45 @@
+/* Navigation structure only; retain the applied Gardenia palette and rhythm. */
+.gardenia-owner .mobile-workspace-dock { display: none; }
+.gardenia-owner .owner-workspace dialog.mobile-workspace-menu {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: min(88dvh, 52rem);
+  max-height: 100dvh;
+  margin: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.gardenia-owner .mobile-workspace-menu[open] { display: flex; flex-direction: column; }
+.gardenia-owner .mobile-workspace-menu::backdrop { background: color-mix(in srgb, var(--primary) 50%, transparent); }
+.gardenia-owner .mobile-shortcut-panel { overscroll-behavior-y: contain; scroll-padding-block: var(--ds-space-md); }
+.gardenia-owner .mobile-workspace-menu :where(a, button):focus-visible { outline-offset: -2px; }
+@media (max-width: 1279px) {
+  .gardenia-owner { --workspace-dock-height: calc(var(--ds-space-2xl) + var(--ds-space-lg) + env(safe-area-inset-bottom, 0px)); }
+  .gardenia-owner .mobile-workspace-dock {
+    display: grid;
+    height: var(--workspace-dock-height);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .gardenia-owner .owner-workspace { padding-bottom: calc(var(--workspace-dock-height) + var(--ds-space-md)); }
+  .gardenia-owner #owner-content { scroll-margin-bottom: calc(var(--workspace-dock-height) + var(--ds-space-md)); }
+  .gardenia-owner #owner-content :where(a, button, input, textarea, select, [tabindex]) { scroll-margin-bottom: calc(var(--workspace-dock-height) + var(--ds-space-md)); }
+  .gardenia-owner .mobile-settings-save { bottom: var(--workspace-dock-height); }
+  .gardenia-owner[data-keyboard-open="true"] .mobile-workspace-dock { display: none; }
+  .gardenia-owner[data-keyboard-open="true"] .owner-workspace { padding-bottom: var(--ds-space-md); }
+  .gardenia-owner .mobile-workspace-dock :where(a, button):focus-visible { outline-offset: -2px; }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .gardenia-owner .owner-workspace dialog.mobile-workspace-menu {
+    inset: 0 0 0 auto;
+    width: min(100vw, 30rem);
+    height: 100dvh;
+    margin-left: auto;
+  }
+}
+@media (max-width: 639px) {
+  /* Search stays one tap away in the dock; avoid a duplicate header row. */
+  .gardenia-owner .owner-workspace .mobile-owner-header .owner-search-trigger { display: none; }
+}
+@media (max-height: 540px) {
+  .gardenia-owner .owner-workspace dialog.mobile-workspace-menu { height: 100dvh; }
+}

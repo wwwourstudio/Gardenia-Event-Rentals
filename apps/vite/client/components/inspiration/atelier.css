@@ -1,0 +1,50 @@
+/* Atelier-only composition. Colors, type and rhythm stay token-owned. */
+.gardenia-site .atelier-v2 .atelier-panel-heading {
+  font-size: calc(var(--text-heading) * .75);
+}
+.gardenia-site .atelier-v2 .atelier-card-heading {
+  font-size: calc(var(--text-heading) * .75);
+}
+.gardenia-site .atelier-v2 .atelier-mood-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+}
+.gardenia-site .atelier-v2 :is(h1, h2, h3, h4) { overflow-wrap: break-word; }
+.gardenia-site .atelier-v2 summary::-webkit-details-marker { display: none; }
+.gardenia-site .atelier-v2 details[open] > summary > svg { transform: rotate(180deg); }
+.gardenia-site .atelier-v2 .ds-tab { padding-inline: 0; }
+.gardenia-site .atelier-v2 .ds-input[type="date"] { max-width: 100%; }
+.gardenia-site .atelier-v2 .atelier-browse-tabs { flex-wrap: wrap; overflow: visible; }
+.gardenia-site .atelier-v2 .atelier-desk { padding-bottom: var(--ds-space-2xl); }
+.gardenia-site .atelier-v2 :is(button, a, summary) { overflow-wrap: anywhere; }
+.gardenia-site .atelier-v2 .atelier-mood-grid > button { align-self: stretch; }
+.gardenia-site .atelier-v2 .atelier-mood-grid > button[aria-pressed="true"] {
+  outline: 1px solid var(--primary);
+  outline-offset: 0;
+}
+.gardenia-site .atelier-v2 .atelier-mood-grid > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-site .atelier-v2 [role="tabpanel"]:focus-visible,
+.gardenia-site .atelier-v2 summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+@media (max-width: 767px) {
+  .gardenia-site .atelier-v2 .atelier-panel-heading,
+  .gardenia-site .atelier-v2 .atelier-card-heading { font-size: calc(var(--text-body) * 2); }
+  .gardenia-site .atelier-v2 .atelier-mood-title { font-size: calc(var(--text-heading) * 7 / 12); }
+  .gardenia-site .atelier-v2 .atelier-browse-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-xs) var(--ds-space-lg);
+  }
+  .gardenia-site .atelier-v2 .atelier-browse-tabs .ds-tab {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-site .atelier-v2 { scroll-behavior: auto; }
+}

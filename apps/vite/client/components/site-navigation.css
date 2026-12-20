@@ -1,0 +1,115 @@
+/* Horizontal sizing is owned by the same editorial shell as the breadcrumb. */
+.gardenia-site .navigation-shell {
+  min-height: calc(var(--ds-space-2xl) + var(--ds-space-xl));
+  grid-template-columns: minmax(0, 1fr) 13% minmax(0, 1fr);
+  column-gap: 2%;
+}
+.gardenia-site .navigation-brand { max-width: 100%; }
+.gardenia-site .navigation-desktop { display: none; }
+.gardenia-site .navigation-topbar-shell { min-height: var(--ds-space-2xl); }
+.gardenia-site .navigation-topbar .account-menu > .ds-menu-trigger { color: var(--primary-foreground); }
+.gardenia-site .gardenia-navigation :is(a, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gardenia-site .gardenia-navigation .navigation-topbar :is(a, button):focus-visible { outline-color: var(--primary-foreground); }
+.gardenia-site .navigation-dialog :is(a, button):focus-visible { outline-color: var(--ring); }
+.gardenia-site .navigation-dialog::backdrop { background: color-mix(in srgb, var(--primary) 60%, transparent); }
+.gardenia-site dialog.navigation-dialog:modal {
+  width: min(var(--container-6xl), calc(100% - var(--ds-space-xl) * 2));
+  max-width: min(var(--container-6xl), calc(100% - var(--ds-space-xl) * 2));
+  height: auto;
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-xl) * 2);
+  inset-inline: 0;
+  inset-block-start: calc(var(--dialog-viewport-top, 0px) + var(--ds-space-xl));
+  inset-block-end: auto;
+  margin: 0 auto;
+}
+.gardenia-site .navigation-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.gardenia-site .navigation-dialog > [data-modal-body] {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--ds-space-sm);
+  scrollbar-gutter: stable;
+}
+.gardenia-site .navigation-dialog { overscroll-behavior-y: contain; scrollbar-width: thin; }
+.gardenia-site .navigation-dialog :is(a, button, input) { scroll-margin-block: var(--ds-space-sm); }
+.gardenia-site .explore-links :is(a, button) { min-width: 0; }
+.gardenia-site .explore-links svg { flex-shrink: 0; }
+.gardenia-site .explore-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); align-items: start; }
+.gardenia-site .explore-event input[type="date"] { max-width: 100%; }
+.gardenia-site .explore-account-summary { flex: 1 1 var(--container-xs); }
+.gardenia-site .explore-account-summary p { overflow-wrap: anywhere; }
+.gardenia-site[data-keyboard-open="true"] .gardenia-navigation { position: relative; }
+/* Keep the compact header until both four-link groups, search and quote fit
+   comfortably around the centered logo, including wider loaded font metrics. */
+@media (min-width: 90rem) {
+  .gardenia-site .navigation-desktop { display: flex; }
+  .gardenia-site .navigation-mobile { display: none; }
+  .gardenia-site .navigation-menu-trigger { display: none; }
+}
+@media (max-width: 639px) {
+  .gardenia-site .navigation-shell { min-height: calc(var(--ds-space-2xl) + var(--ds-space-lg)); }
+  /* Keep equal side tracks so the transparent artwork stays truly centered.
+     Search lives in the drawer on phones, leaving room for the quote target. */
+  .gardenia-site .navigation-shell.editorial-shell { padding-inline: 0; }
+  .gardenia-site .navigation-topbar-shell.editorial-shell { padding-inline: 0; }
+}
+@media (max-width: 767px) {
+  /* Account access remains in the menu; one brand/navigation row gives the
+     opening content back the height previously occupied by the top strip. */
+  .gardenia-site .navigation-topbar { display: none; }
+  .gardenia-site .navigation-shell {
+    min-height: calc(var(--ds-space-2xl) + var(--ds-space-lg));
+    padding-block: var(--ds-space-sm);
+    grid-template-columns: minmax(0, 1fr) 30% minmax(0, 1fr);
+  }
+  .gardenia-site dialog.navigation-dialog:modal {
+    width: calc(100% - var(--ds-space-md) * 2);
+    max-width: calc(100% - var(--ds-space-md) * 2);
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-md) * 2);
+    inset-block-start: calc(var(--dialog-viewport-top, 0px) + var(--ds-space-md));
+  }
+  .gardenia-site .explore-heading { padding-inline: var(--ds-space-md); }
+  .gardenia-site .explore-footer { padding-inline: var(--ds-space-md); }
+}
+@media (min-width: 48rem) and (max-width: 89.999rem) {
+  .gardenia-site .navigation-shell { grid-template-columns: minmax(0, 1fr) 18% minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  /* Do not squeeze a native date control into the third tablet column. */
+  .gardenia-site .explore-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-md); padding: var(--ds-space-md); }
+  .gardenia-site .explore-event { grid-column: 1 / -1; }
+  .gardenia-site .explore-account-actions { width: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .gardenia-site .explore-event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-lg); }
+}
+@media (max-width: 479px) {
+  /* Use paired, readable link tracks rather than two squeezed sections.
+     Short phones intentionally scroll; targets and type never shrink. */
+  .gardenia-site .explore-columns { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-site .explore-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ds-space-md); }
+  .gardenia-site .explore-links svg { display: none; }
+  .gardenia-site .explore-date-controls { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-site .explore-account-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); }
+  .gardenia-site .explore-account-actions > :is(a, button) { min-width: 0; overflow-wrap: anywhere; }
+  .gardenia-site .explore-account-actions > a { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) and (max-height: 749px) {
+  /* Keep the complete three-column menu within a short desktop viewport.
+     Only density changes; type roles and reachable targets stay intact. */
+  .gardenia-site dialog.navigation-dialog:modal {
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-md) * 2);
+    inset-block-start: calc(var(--dialog-viewport-top, 0px) + var(--ds-space-md));
+  }
+  .gardenia-site .explore-columns { padding-block: var(--ds-space-md); }
+  .gardenia-site .explore-heading { padding-block: var(--ds-space-sm); }
+  .gardenia-site .explore-footer { padding-block: var(--ds-space-sm); }
+}
+@media (max-height: 479px) {
+  /* At extreme zoom/landscape heights, retain one scrollable content pane
+     instead of clipping links or shrinking accessible controls. */
+  .gardenia-site dialog.navigation-dialog:modal { max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-sm) * 2); inset-block-start: calc(var(--dialog-viewport-top, 0px) + var(--ds-space-sm)); }
+  .gardenia-site .explore-heading { padding-block: var(--ds-space-xs); }
+}

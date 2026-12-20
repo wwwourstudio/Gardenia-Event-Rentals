@@ -1,0 +1,60 @@
+/* Products-only layout. Gardenia's compiled palette, type and rhythm stay intact. */
+.gardenia-owner[data-studio-route="/dashboard/products"] #owner-content main.catalog-workspace {
+  padding: var(--ds-space-xl);
+}
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-search-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-filter-search { grid-column: 1 / -1; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-advanced-field { display: none; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-filter-panel[data-filters-open="true"] .catalog-advanced-field { display: flex; grid-column: 1 / -1; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-desktop-table { display: none; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-responsive-items { grid-template-columns: minmax(0, 1fr); }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-records { min-width: 1000px; }
+.gardenia-owner[data-studio-route="/dashboard/products"] #owner-content .catalog-records thead { background: var(--muted); }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-health-panel > summary::-webkit-details-marker { display: none; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-health-panel[open] > summary .catalog-health-chevron { transform: rotate(180deg); }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-health-panel .owner-product-insights {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  order: initial;
+}
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-health-panel .owner-product-category-nav { display: none; }
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-product-card[data-view="grid"] .catalog-card-identity {
+  flex-direction: column;
+  align-items: stretch;
+}
+.gardenia-owner[data-studio-route="/dashboard/products"] .catalog-product-card[data-view="grid"] .catalog-card-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+@container product-library (min-width: 600px) {
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-search-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-filter-search { grid-column: auto; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-advanced-field,
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-filter-panel[data-filters-open="true"] .catalog-advanced-field { display: flex; grid-column: auto; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-mobile-filter-toggle { display: none; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-responsive-items[data-view="grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container product-library (min-width: 1000px) {
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-desktop-table { display: block; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-responsive-items[data-view="list"] { display: none; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-responsive-items[data-view="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container product-library (min-width: 1100px) {
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-search-row {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-filter-search { grid-column: auto; }
+}
+@media (max-width: 767px) {
+  .gardenia-owner[data-studio-route="/dashboard/products"] #owner-content main.catalog-workspace { padding: var(--ds-space-lg) var(--ds-space-md); }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-page-actions { width: 100%; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-page-actions > button { flex: 1 1 auto; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-health-panel .owner-product-insights { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 479px) {
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-page-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-page-actions > button:last-child { grid-column: 1 / -1; }
+  .gardenia-owner[data-studio-route="/dashboard/products"] .catalog-library-tabs { padding-inline: var(--ds-space-md); }
+}

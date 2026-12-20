@@ -1,0 +1,448 @@
+/* Dashboard presentation only. Public pages and design tokens are unchanged. */
+.gardenia-owner #owner-content main.owner-page {
+  padding: var(--ds-space-xl) var(--ds-space-md);
+  container: owner-pane / inline-size;
+  min-height: calc(100dvh - var(--owner-toolbar-height, 5rem) - var(--ds-space-2xl) - var(--ds-space-xl));
+  background: color-mix(in srgb, var(--muted) 35%, var(--background));
+}
+.gardenia-owner .owner-workspace {
+  container: studio-workspace / inline-size;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+.gardenia-owner .owner-workspace > div:has(> #owner-content) { flex: 1 0 auto; }
+.gardenia-owner .owner-product-library { container: product-library / inline-size; }
+.gardenia-owner .owner-order-register { container: order-register / inline-size; }
+.gardenia-owner #owner-content main.mobile-client-workspace { container-name: owner-pane client-directory; }
+.gardenia-owner .owner-product-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Select layouts against their actual work area, not the device width.
+   This also supports the collapsed sidebar and browser zoom. */
+@container product-library (max-width: 959px) {
+  .gardenia-owner .owner-product-table { display: none; }
+  .gardenia-owner .owner-product-cards[data-view="list"] { display: grid; }
+}
+@container product-library (min-width: 960px) {
+  .gardenia-owner .owner-product-table { display: block; }
+  .gardenia-owner .owner-product-cards[data-view="list"] { display: none; }
+  .gardenia-owner .owner-product-cards[data-view="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container product-library (max-width: 559px) {
+  .gardenia-owner .owner-product-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@container order-register (max-width: 959px) {
+  .gardenia-owner .owner-orders-table { display: none; }
+  .gardenia-owner .owner-orders-cards { display: block; }
+}
+@container order-register (min-width: 960px) {
+  .gardenia-owner .owner-orders-table { display: block; }
+  .gardenia-owner .owner-orders-cards { display: none; }
+}
+@container client-directory (max-width: 879px) {
+  .gardenia-owner .owner-client-table { display: none; }
+  .gardenia-owner .owner-client-cards { display: block; }
+}
+@container client-directory (min-width: 880px) {
+  .gardenia-owner .owner-client-table { display: block; }
+  .gardenia-owner .owner-client-cards { display: none; }
+}
+.gardenia-owner .owner-page-header {
+  min-width: 0;
+  padding-bottom: var(--ds-space-xl);
+  border-bottom: 1px solid var(--border);
+}
+.gardenia-owner .owner-page-header > * { min-width: 0; }
+.gardenia-owner .owner-page-header > div:first-child { flex: 1 1 32rem; }
+.gardenia-owner .owner-page-header > .owner-actions { flex: 0 1 auto; }
+.gardenia-owner .owner-page-header.owner-lab-header > div:first-child { min-width: 0; }
+.gardenia-owner .owner-workspace .mobile-owner-header {
+  column-gap: var(--ds-space-lg);
+  padding-inline: var(--ds-space-md);
+}
+.gardenia-owner .owner-workspace > footer { background: var(--background); }
+.gardenia-owner .owner-workspace > footer > a { flex-wrap: wrap; }
+.gardenia-owner .owner-helper-details > summary::marker { color: var(--muted-foreground); }
+.gardenia-owner .owner-helper-details > summary:hover { background: var(--secondary); }
+.gardenia-owner .owner-helper-details[open] > summary { background: var(--secondary); }
+.gardenia-owner .owner-settings-workspace { background: color-mix(in srgb, var(--muted) 35%, var(--background)); }
+.gardenia-owner .owner-settings-header { padding: var(--ds-space-xl) var(--ds-space-md); }
+.gardenia-owner .owner-settings-workspace { padding: var(--ds-space-xl) var(--ds-space-md); container: owner-pane / inline-size; }
+.gardenia-owner .table-scroll-shell { background: var(--card); }
+.gardenia-owner #owner-content table { width: 100%; border-collapse: collapse; }
+.gardenia-owner #owner-content table thead { background: var(--secondary); }
+.gardenia-owner #owner-content table tbody { background: var(--card); }
+.gardenia-owner #owner-content table tbody tr:focus-within { background: var(--accent); }
+.gardenia-owner #owner-content table tbody tr[aria-selected="true"],
+.gardenia-owner #owner-content table tbody tr[data-selected="true"],
+.gardenia-owner #owner-content table tbody tr:has(input[type="checkbox"]:checked) { background: var(--accent); }
+.gardenia-owner #owner-content table tbody tr:last-child > td { border-bottom: 0; }
+.gardenia-owner #owner-content table td { vertical-align: middle; }
+.gardenia-owner #owner-content table tbody tr { height: calc(var(--ds-space-2xl) + var(--ds-space-sm)); }
+.gardenia-owner #owner-content table :where(td, th) { font-variant-numeric: tabular-nums; }
+.gardenia-owner #owner-content table :where(th, td):has(> input[type="checkbox"]:only-child) { text-align: center; }
+.gardenia-owner #owner-content :where(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+.gardenia-owner .owner-list-scroll { max-width: 100%; overscroll-behavior-x: contain; }
+.gardenia-owner .owner-list-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.gardenia-owner .owner-client-summary { gap: 1px; border: 1px solid var(--border); background: var(--border); }
+.gardenia-owner .owner-client-summary > section { border: 0; background: var(--card); }
+.gardenia-owner .owner-client-summary > section:last-child { background: var(--secondary); }
+.gardenia-owner .owner-gallery-metrics { border: 1px solid var(--border); }
+.gardenia-owner .owner-lab-header > aside { gap: var(--ds-space-lg); }
+.gardenia-owner .owner-editor-page { min-height: calc(100dvh - var(--owner-toolbar-height, 5rem)); }
+.gardenia-owner .owner-data-grid > div > section { background: var(--card); }
+.gardenia-owner .owner-journal-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; }
+.gardenia-owner .owner-journal-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-md); }
+.gardenia-owner .owner-settings-layout > aside { top: calc(var(--owner-toolbar-height, 5rem) + var(--ds-space-lg)); }
+.gardenia-owner .owner-settings-layout > aside:focus-within { scroll-margin-top: calc(var(--owner-toolbar-height, 5rem) + var(--ds-space-lg)); }
+.gardenia-owner .journal-editor-layout { container: journal-editor / inline-size; }
+.gardenia-owner .journal-rich h2 {
+  font-family: var(--font-label);
+  font-size: calc(var(--text-body) * 1.5);
+  font-weight: var(--font-weight-label);
+  line-height: var(--text-heading--line-height);
+}
+.gardenia-owner .journal-editor-document { max-width: 70ch; }
+.gardenia-owner .journal-toolbar { background: var(--background); top: var(--owner-toolbar-height, 5rem); }
+.gardenia-owner .journal-toolbar > [role="toolbar"] { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scroll-padding-inline: var(--ds-space-md); }
+.gardenia-owner .journal-toolbar > [role="toolbar"] > * { flex-shrink: 0; }
+.gardenia-owner .journal-toolbar > [role="toolbar"] :focus-visible { outline-offset: -2px; }
+.gardenia-owner .journal-focus .journal-toolbar { top: 0; }
+.gardenia-owner .owner-inspector-return { display: none; }
+.gardenia-owner[data-keyboard-open="true"] .journal-toolbar { position: static; }
+.gardenia-owner .owner-mail-workspace { background: var(--card); }
+.gardenia-owner .owner-calendar-workspace > section,
+.gardenia-owner .owner-calendar-metrics { background: var(--card); }
+/* All Studio routes share these interaction boundaries, including the writer.
+   Keep secondary actions legible even when an older caller sets border-border. */
+.gardenia-owner #owner-content .ds-button-secondary { border-color: var(--ds-button-secondary-border); }
+.gardenia-owner #owner-content :where(button, summary) { min-height: 44px; }
+.gardenia-owner #owner-content button:has(> svg:only-child) { min-width: 44px; }
+.gardenia-owner #owner-content .ds-input { min-width: 0; max-width: 100%; }
+.gardenia-owner #owner-content :where(input[type="date"], input[type="month"]) { min-inline-size: 0; }
+.gardenia-owner #owner-content .ds-tab-list { scrollbar-width: thin; scrollbar-color: var(--input) var(--background); }
+.gardenia-owner #owner-content .ds-tab { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.gardenia-owner #owner-content .ds-tab[aria-selected="true"] { border-bottom-width: 2px; }
+.gardenia-owner #owner-content .ds-tab:focus-visible { outline-offset: -2px; }
+.gardenia-owner .table-scroll-viewport { scroll-padding-inline: var(--ds-space-md); }
+.gardenia-owner .owner-settings-workspace:has(.mobile-settings-save[data-dirty="true"]) :where(input, select, textarea, button, [tabindex]) {
+  scroll-margin-bottom: calc(var(--workspace-dock-height, 0px) + var(--ds-space-3xl) + var(--ds-space-xl));
+}
+/* A keyboard-focused cell must not end up beneath a pinned identifier column. */
+@media (min-width: 640px) {
+  .gardenia-owner .table-scroll-shell[data-sticky-column="first"][data-overflow="true"] tbody tr { background-color: var(--card); }
+  .gardenia-owner .table-scroll-shell[data-sticky-column="first"][data-overflow="true"] :where(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-inline-end: 1px solid var(--border);
+    background: inherit;
+  }
+  .gardenia-owner .table-scroll-shell[data-sticky-column="first"][data-overflow="true"] thead th:first-child { background: var(--secondary); }
+}
+.gardenia-owner .owner-overview-signals > a:focus-visible { position: relative; z-index: 1; outline-offset: -2px; }
+.gardenia-owner .owner-workspace .owner-search-trigger:focus-visible { outline-offset: 2px; }
+/* An at-a-glance metric strip stays horizontal only while its values fit. */
+@container owner-pane (max-width: 999px) {
+  .gardenia-owner .owner-overview-signals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .mobile-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .mobile-settings-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .mobile-settings-summary > button { border-bottom: 1px solid var(--border); }
+}
+@container owner-pane (min-width: 768px) and (max-width: 999px) {
+  .gardenia-owner .owner-client-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-client-summary > section:last-child { grid-column: 1 / -1; }
+}
+@container owner-pane (max-width: 479px) {
+  .gardenia-owner .owner-overview-signals,
+  .gardenia-owner .mobile-metric-strip,
+  .gardenia-owner .owner-gallery-metrics { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-gallery-metrics > div { border-left: 0; border-bottom: 1px solid var(--border); }
+  .gardenia-owner .owner-gallery-metrics > div:last-child { border-bottom: 0; }
+}
+@media (max-height: 599px) {
+  /* Avoid trapping the entire landscape/zoomed viewport below a sticky bar. */
+  .gardenia-owner .owner-workspace .mobile-owner-header { position: relative; }
+  .gardenia-owner .owner-settings-layout > aside { position: static; }
+  .gardenia-owner #owner-content .mobile-settings-save { position: static; max-height: none; }
+  .gardenia-owner .journal-toolbar { position: static; }
+}
+@media (hover: hover) {
+  .gardenia-owner #owner-content table tbody tr:not([data-selected="true"]):not([aria-selected="true"]):not(:has(input[type="checkbox"]:checked)):hover { background: var(--secondary); }
+}
+@media (min-width: 640px) {
+  .gardenia-owner #owner-content main.owner-page,
+  .gardenia-owner .owner-settings-header,
+  .gardenia-owner .owner-settings-workspace { padding-inline: var(--ds-space-lg); }
+  .gardenia-owner .owner-workspace .mobile-owner-header { padding-inline: var(--ds-space-lg); }
+}
+@media (min-width: 1024px) {
+  .gardenia-owner #owner-content main.owner-page,
+  .gardenia-owner .owner-settings-header,
+  .gardenia-owner .owner-settings-workspace { padding: var(--ds-space-xl); }
+  .gardenia-owner .owner-workspace .mobile-owner-header,
+  .gardenia-owner .owner-workspace > footer { padding-inline: var(--ds-space-xl); }
+}
+/* Reserve a predictable navigation rail; additional desktop width belongs to
+   records and editors, not an ever-growing sidebar. */
+@media (min-width: 1280px) {
+  .gardenia-owner {
+    grid-template-columns: calc(var(--ds-space-3xl) * 2 - var(--ds-space-md)) minmax(0, 1fr);
+  }
+  .gardenia-owner[data-collapsed="true"] {
+    grid-template-columns: calc(var(--ds-space-2xl) + var(--ds-space-xl)) minmax(0, 1fr);
+  }
+}
+/* Use the content pane, not the outer viewport, to decide when a split fits. */
+@container owner-pane (min-width: 1100px) {
+  .gardenia-owner .owner-category-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28%);
+  }
+  .gardenia-owner .owner-settings-layout {
+    grid-template-columns: minmax(0, 20%) minmax(0, 1fr);
+  }
+}
+@container owner-pane (min-width: 1300px) {
+  .gardenia-owner .owner-products-grid {
+    grid-template-columns: minmax(0, 20%) minmax(0, 1fr);
+  }
+}
+@container owner-pane (min-width: 1400px) {
+  .gardenia-owner .owner-orders-grid,
+  .gardenia-owner .owner-quotes-grid:is([data-layout="inbox"], [data-layout="calendar-detail"]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28%);
+  }
+}
+@container owner-pane (max-width: 1050px) {
+  .gardenia-owner .owner-lab-header { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-page-header { row-gap: var(--ds-space-lg); }
+}
+@container owner-pane (max-width: 1399px) {
+  .gardenia-owner .owner-orders-grid,
+  .gardenia-owner .owner-quotes-grid[data-layout] { grid-template-columns: minmax(0, 1fr); }
+}
+@container owner-pane (max-width: 1299px) {
+  .gardenia-owner .owner-products-grid { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-product-insights { order: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-product-category-nav { display: none; }
+  .gardenia-owner .owner-product-category-field { display: flex; }
+  .gardenia-owner .owner-product-filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-gallery-library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container owner-pane (min-width: 640px) and (max-width: 1199px) {
+  .gardenia-owner .owner-service-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+}
+@container owner-pane (max-width: 1099px) {
+  .gardenia-owner .owner-category-grid,
+  .gardenia-owner .owner-data-grid,
+  .gardenia-owner .owner-settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-settings-layout > aside { position: static; }
+  .gardenia-owner .owner-publishing-grid,
+  .gardenia-owner .owner-adapter-grid { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-publishing-steps { border-left: 0; border-top: 1px solid var(--border); padding: var(--ds-space-xl) 0 0; }
+  .gardenia-owner .owner-health-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container journal-editor (min-width: 1100px) {
+  .gardenia-owner .owner-editor-grid[data-settings="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 28%); }
+}
+@container journal-editor (max-width: 1099px) {
+  .gardenia-owner .owner-editor-grid[data-settings="true"] { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-story-inspector { border-left: 0; border-top: 1px solid var(--border); }
+  .gardenia-owner .owner-inspector-return { display: block; }
+}
+@container product-library (max-width: 639px) {
+  .gardenia-owner .owner-product-search,
+  .gardenia-owner .owner-product-filter-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@container owner-pane (max-width: 649px) {
+  .gardenia-owner .owner-gallery-library { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-journal-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-journal-tools > .ds-field:first-child { grid-column: 1 / -1; }
+}
+@container owner-pane (max-width: 399px) {
+  .gardenia-owner .owner-journal-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@container owner-pane (max-width: 639px) {
+  .gardenia-owner .owner-product-insights,
+  .gardenia-owner .mobile-settings-summary,
+  .gardenia-owner .owner-service-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .gardenia-owner .owner-page-header > div:first-child { flex-basis: 100%; }
+  .gardenia-owner .owner-client-summary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .gardenia-owner .owner-page-header { padding-bottom: var(--ds-space-lg); }
+  .gardenia-owner .owner-page-header > .ds-button { width: 100%; }
+  .gardenia-owner .owner-data-page section { padding: var(--ds-space-md); }
+  .gardenia-owner .owner-settings-layout { gap: var(--ds-space-lg); }
+  .gardenia-owner .owner-page-header .owner-actions { flex: 1 1 100%; }
+  .gardenia-owner .owner-journal-pagination > nav { width: 100%; justify-content: space-between; }
+  .gardenia-owner .owner-calendar-controls { padding: var(--ds-space-md); }
+  .gardenia-owner .owner-library-pagination { padding-inline: var(--ds-space-md); }
+  .gardenia-owner .owner-library-pagination > nav { width: 100%; justify-content: space-between; }
+}
+@media (forced-colors: active) {
+  .gardenia-owner #owner-content table tbody tr:has(input:checked) { outline: 1px solid Highlight; }
+}
+
+/* Shared phone workspace geometry: work comes before helper panels, and the
+   document stays the sole page scroller. Records/validation remain untouched. */
+@media (max-width: 767px) {
+  .gardenia-owner #owner-content main.owner-page,
+  .gardenia-owner .owner-settings-header,
+  .gardenia-owner .owner-settings-workspace {
+    padding: var(--ds-space-lg) var(--ds-space-md);
+  }
+  .gardenia-owner .owner-workspace .mobile-owner-header {
+    min-height: calc(var(--ds-space-2xl) + var(--ds-space-md));
+    padding-block: var(--ds-space-sm);
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-owner .owner-header-actions > button {
+    min-width: var(--ds-space-2xl);
+    justify-content: center;
+    padding-inline: var(--ds-space-sm);
+  }
+  .gardenia-owner .owner-header-actions > button > span { display: none; }
+  .gardenia-owner .owner-breadcrumb { flex: 1 1 0; }
+  .gardenia-owner .owner-website-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--ds-space-sm);
+    padding: var(--ds-space-sm) var(--ds-space-md);
+  }
+  .gardenia-owner .owner-page-header {
+    padding-bottom: var(--ds-space-md);
+    margin-bottom: var(--ds-space-md);
+    gap: var(--ds-space-md);
+  }
+  .gardenia-owner .owner-page-header .owner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-sm);
+  }
+  .gardenia-owner .owner-page-header .owner-actions > :is(a, button) {
+    flex: 1 1 40%;
+    padding-inline: var(--ds-space-sm);
+  }
+  .gardenia-owner .owner-page > .flex { gap: var(--ds-space-md); }
+  .gardenia-owner .owner-overview-signals,
+  .gardenia-owner .owner-client-summary,
+  .gardenia-owner .owner-gallery-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-overview-signals > a,
+  .gardenia-owner .owner-client-summary > section,
+  .gardenia-owner .owner-gallery-metrics > div { padding: var(--ds-space-md); }
+  .gardenia-owner .owner-client-summary > section:last-child,
+  .gardenia-owner .owner-gallery-metrics > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .gardenia-owner .owner-gallery-metrics > div { border-left: 0; }
+  .gardenia-owner .owner-gallery-metrics > div:nth-child(2) { border-left: 1px solid var(--border); }
+  .gardenia-owner .owner-gallery-metrics > div:last-child { border-bottom: 0; }
+  .gardenia-owner .owner-data-grid,
+  .gardenia-owner .owner-settings-layout,
+  .gardenia-owner .owner-products-grid,
+  .gardenia-owner .owner-orders-grid,
+  .gardenia-owner .owner-quotes-grid { gap: var(--ds-space-md); }
+  .gardenia-owner .owner-journal-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-md);
+  }
+  .gardenia-owner .owner-journal-tools > .ds-field:first-child { grid-column: 1 / -1; }
+  .gardenia-owner .owner-workspace > footer { gap: var(--ds-space-sm); padding-block: var(--ds-space-sm); }
+  .gardenia-owner .mobile-disclosure { color: var(--foreground); }
+}
+
+/* Nested editors respond to their own remaining width, not the screen behind
+   the Studio rail. Values continue to come from the applied design system. */
+.gardenia-owner .owner-settings-content { container: settings-pane / inline-size; }
+@container settings-pane (max-width: 999px) {
+  .gardenia-owner .owner-settings-panel-grid { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-settings-panel-grid > aside { position: static; }
+}
+@container settings-pane (min-width: 1000px) {
+  .gardenia-owner .owner-settings-panel-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+}
+@container owner-pane (max-width: 1099px) {
+  .gardenia-owner .owner-settings-selector { display: flex; }
+  .gardenia-owner .owner-settings-nav { display: none; }
+}
+@container owner-pane (min-width: 1100px) {
+  .gardenia-owner .owner-settings-selector { display: none; }
+  .gardenia-owner .owner-settings-nav { display: block; }
+}
+.gardenia-owner .owner-page-header .owner-actions,
+.gardenia-owner .catalog-page-actions { align-items: center; }
+.gardenia-owner .owner-website-status,
+.gardenia-owner .owner-connection-state { padding-inline: var(--ds-space-md); }
+.gardenia-owner #owner-content :where(input, select, textarea, button, a, summary, [tabindex]) {
+  scroll-margin-top: calc(var(--owner-toolbar-height, 5rem) + var(--ds-space-md));
+  scroll-margin-bottom: calc(var(--workspace-dock-height, 0px) + var(--ds-space-lg));
+}
+@media (min-width: 768px) {
+  .gardenia-owner .owner-website-status,
+  .gardenia-owner .owner-connection-state { padding-inline: var(--ds-space-lg); }
+}
+@media (min-width: 1024px) {
+  .gardenia-owner .owner-website-status,
+  .gardenia-owner .owner-connection-state { padding-inline: var(--ds-space-xl); }
+}
+@container owner-pane (max-width: 767px) {
+  .gardenia-owner .owner-page-header > div:first-child { flex-basis: 100%; }
+  .gardenia-owner .owner-page-header .owner-actions { flex: 1 1 100%; }
+  .gardenia-owner .owner-page-header .owner-actions > :is(a, button) { flex: 1 1 auto; }
+  .gardenia-owner .owner-quotes-grid[data-layout] { gap: var(--ds-space-lg); }
+}
+@media (forced-colors: active) {
+  .gardenia-owner #owner-content table tbody tr[data-selected="true"] { outline: 1px solid Highlight; }
+}
+
+/* Shared workspace finishing pass. Layout only; the applied design tokens and
+   public pages are untouched. Use the pane width so zoom and open rails work. */
+.gardenia-owner #owner-content .owner-page-header.flex { align-items: flex-start; }
+.gardenia-owner .owner-page-header .owner-actions { row-gap: var(--ds-space-sm); }
+.gardenia-owner .owner-view-tabs { scroll-padding-inline: var(--ds-space-lg); }
+.gardenia-owner .owner-view-tabs > .ds-tab { padding-block: var(--ds-space-sm); }
+.gardenia-owner .owner-selection-bar :where(a, button, input):focus-visible {
+  outline: 2px solid var(--primary-foreground);
+  outline-offset: 2px;
+}
+.gardenia-owner .owner-selection-bar { scroll-margin-top: calc(var(--owner-toolbar-height, 5rem) + var(--ds-space-md)); }
+.gardenia-owner .owner-mail-context > p { flex: 1 1 24rem; }
+.gardenia-owner .owner-mail-context > details { flex: 0 1 32rem; }
+.gardenia-owner .owner-mail-context > details > summary { display: list-item; min-height: auto; padding-block: var(--ds-space-xs); }
+.gardenia-owner .owner-gallery-filters { align-items: end; }
+.gardenia-owner .owner-calendar-workspace { container: inventory-pane / inline-size; }
+.gardenia-owner .owner-booking-review { container: booking-review / inline-size; }
+.gardenia-owner .owner-booking-review > div > .overflow-y-auto {
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--ds-space-lg);
+}
+.gardenia-owner .table-scroll-shell { isolation: isolate; }
+.gardenia-owner .owner-ux-audit > summary { list-style-position: inside; }
+.gardenia-owner .owner-ux-audit[open] > summary { border-bottom: 1px solid var(--border); }
+@container owner-pane (max-width: 1050px) {
+  .gardenia-owner .owner-gallery-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gardenia-owner .owner-gallery-filters > .ds-field { grid-column: auto; }
+  .gardenia-owner .owner-gallery-filters > .ds-field:first-child { grid-column: 1 / -1; }
+  .gardenia-owner .owner-diagnostics-grid { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-diagnostics-grid > section:first-child { border-right: 0; border-bottom: 1px solid var(--border); }
+}
+@container owner-pane (max-width: 639px) {
+  .gardenia-owner .owner-gallery-filters { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-view-tabs { padding-inline: var(--ds-space-md); }
+}
+@container inventory-pane (max-width: 959px) {
+  .gardenia-owner .owner-calendar-filters,
+  .gardenia-owner .owner-calendar-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container inventory-pane (max-width: 479px) {
+  .gardenia-owner .owner-calendar-filters { grid-template-columns: minmax(0, 1fr); }
+}
+@container booking-review (max-width: 879px) {
+  .gardenia-owner .owner-booking-review-grid { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .owner-booking-review-grid > aside { position: static; }
+}
+@media (max-height: 699px) {
+  .gardenia-owner .owner-booking-review > div > header { max-height: 35dvh; overflow-y: auto; }
+  .gardenia-owner .owner-booking-review > div > footer { max-height: 35dvh; overflow-y: auto; }
+  .gardenia-owner .owner-booking-review-grid > aside { position: static; }
+}

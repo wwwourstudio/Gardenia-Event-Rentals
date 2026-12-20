@@ -1,0 +1,77 @@
+.gardenia-site { overflow: clip; }
+.gardenia-site a, .gardenia-site button, .gardenia-site input, .gardenia-site select, .gardenia-site textarea { -webkit-tap-highlight-color: transparent; }
+.gardenia-site a:focus-visible, .gardenia-site button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.editorial-shell { box-sizing: border-box; width: 92%; max-width: 112rem; margin-inline: auto; padding-inline: 0; }
+/* A generous, bounded canvas keeps the photo mosaics and twelve-column
+   layouts intentional on large displays without stretching reading copy. */
+.gardenia-site .editorial-shell { width: 92%; max-width: 112rem; padding-inline: 0; }
+.gardenia-hero-mosaic { display: grid; grid-template-columns: 3fr 6fr 3fr; align-items: end; gap: var(--ds-space-lg); }
+.hero-side-left { padding-bottom: var(--ds-space-2xl); }
+.hero-side-right { padding-bottom: var(--ds-space-3xl); }
+.hero-portrait { aspect-ratio: 0.84; }
+.hero-main-photo { aspect-ratio: 1.22; }
+.hero-side-photo { aspect-ratio: 0.95; }
+.gardenia-photo { overflow: hidden; background: var(--secondary); }
+.gardenia-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s ease; }
+a.gardenia-photo:hover img, button.gardenia-photo:hover img, .photo-link:hover img { transform: scale(1.035); }
+.gardenia-collection-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.78fr) minmax(0, 0.78fr); grid-template-rows: repeat(2, minmax(0, 1fr)); aspect-ratio: 2 / 1; gap: var(--ds-space-lg); }
+.collection-candlelight { grid-row: span 2; }
+.collection-arches { grid-column: span 2; }
+.gardenia-parallax { min-height: 660px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; background: var(--primary) url('https://static.wixstatic.com/media/ee1cab_fb66d55585664cd3855ad214c0b8eb4e~mv2.jpeg') center 45% / cover no-repeat scroll; }
+.gardenia-gallery-grid { columns: 3; column-gap: var(--ds-space-xl); }
+.gardenia-gallery-grid > figure { break-inside: avoid; margin-bottom: var(--ds-space-2xl); }
+.gallery-item-tall { grid-row: span 2; }
+.gallery-item-tall .gallery-photo { aspect-ratio: 0.7; }
+.gallery-item-wide .gallery-photo { aspect-ratio: 1.4; }
+.gallery-item-square .gallery-photo { aspect-ratio: 1; }
+.gardenia-dialog::backdrop { background: color-mix(in srgb, var(--primary) 85%, transparent); }
+.gardenia-dialog { max-width: 90vw; max-height: 92dvh; background: var(--background); color: var(--foreground); padding: var(--ds-space-lg); border: 0; margin: auto; }
+.gardenia-dialog img { max-height: 74dvh; width: auto; max-width: 100%; object-fit: contain; margin-inline: auto; }
+.gardenia-input { border: 1px solid var(--input); border-radius: var(--radius-none); padding: var(--ds-space-sm) var(--ds-space-md); background: transparent; min-height: 48px; width: 100%; }
+.gardenia-input:focus { outline: none; border-bottom-color: var(--foreground); box-shadow: 0 1px 0 var(--foreground); }
+.gardenia-input:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.gardenia-rule { width: var(--ds-space-2xl); height: 1px; background: currentColor; }
+.gardenia-site .luxury-action { min-height: 52px; padding: var(--ds-space-md) var(--ds-space-xl); gap: var(--ds-space-xl); }
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .editorial-shell { padding-inline: 0; }
+}
+@media (max-width: 1023px) {
+  .editorial-shell { padding-inline: 0; }
+  .hero-side-right { padding-bottom: var(--ds-space-xl); }
+  .hero-side-left { padding-bottom: var(--ds-space-md); }
+  .gardenia-collection-grid { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .gardenia-parallax { min-height: 560px; background-attachment: scroll; }
+}
+@media (max-width: 767px) {
+  .editorial-shell { padding-inline: 0; }
+  .gardenia-hero-mosaic { grid-template-columns: 1fr 1fr; gap: var(--ds-space-md); }
+  .hero-center { grid-column: span 2; grid-row: 1; }
+  .hero-main-photo { aspect-ratio: 1.15; }
+  .hero-portrait, .hero-side-photo { aspect-ratio: 1; }
+  .hero-side-left, .hero-side-right { padding-bottom: 0; }
+  .gardenia-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; aspect-ratio: auto; gap: var(--ds-space-md); }
+  .collection-candlelight { grid-row: auto; }
+  .collection-arches { grid-column: auto; }
+  .collection-small { min-height: 0; aspect-ratio: 4 / 5; }
+  .gardenia-parallax { min-height: 480px; }
+  .gardenia-gallery-grid { columns: 2; column-gap: var(--ds-space-md); }
+}
+@media (max-width: 479px) {
+  .editorial-shell { padding-inline: 0; }
+  .gardenia-collection-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .gardenia-collection-grid > * { aspect-ratio: 4 / 5; }
+  .gardenia-gallery-grid { columns: 1; }
+}
+@media (max-width: 639px) {
+  .gardenia-site .editorial-shell { width: 90%; padding-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-hero-intro, .gardenia-hero-mosaic, .parallax-photo, .home-editorial .parallax-photo { animation: none; }
+  .gardenia-parallax { background-attachment: scroll; }
+  .gardenia-photo img { transition: none; }
+  .gardenia-site *, .gardenia-site *::before, .gardenia-site *::after { scroll-behavior: auto; }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .home-editorial .parallax-photo { animation: none; transform: none; }
+  .gardenia-parallax { background-attachment: scroll; }
+}

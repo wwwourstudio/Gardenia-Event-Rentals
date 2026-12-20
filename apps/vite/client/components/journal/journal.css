@@ -1,0 +1,102 @@
+.journal-rich { min-height: var(--ds-space-3xl); overflow-wrap: anywhere; }
+.journal-rich > * + * { margin-top: var(--ds-space-lg); }
+.journal-rich > :is(h2,h3) { margin-top: var(--ds-space-2xl); text-wrap: balance; }
+.journal-rich h3 { font-family: var(--font-label); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--font-weight-label); letter-spacing: var(--text-label--letter-spacing); }
+.journal-rich p { font-family: var(--font-body); }
+.journal-rich ul { list-style: disc; padding-left: var(--ds-space-lg); }
+.journal-rich ol { list-style: decimal; padding-left: var(--ds-space-lg); }
+.journal-rich li + li { margin-top: var(--ds-space-sm); }
+.journal-rich li p { margin-block: var(--ds-space-xs); }
+.journal-rich blockquote { border-left: 2px solid var(--border); padding: var(--ds-space-md) var(--ds-space-xl); color: var(--muted-foreground); }
+.journal-rich hr { margin-block: var(--ds-space-2xl); border-color: var(--border); }
+.journal-inline-image { margin-block: var(--ds-space-xl); }
+.journal-inline-image img { width: 100%; height: auto; background: var(--secondary); }
+.journal-rich .ProseMirror-selectednode { outline: 2px solid var(--ring); outline-offset: var(--ds-space-xs); }
+.journal-rich .is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted-foreground); pointer-events: none; height: 0; float: left; }
+.journal-dialog::backdrop { background: color-mix(in srgb, var(--primary) 60%, transparent); }
+.journal-toolbar button { min-width: 44px; min-height: 44px; }
+.journal-toolbar button[aria-pressed=true] { background: var(--accent); color: var(--accent-foreground); }
+.journal-focus { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--background); }
+.journal-title-input { field-sizing: content; resize: none; }
+.journal-editor-document:focus-within { border-color: var(--input); }
+.gardenia-site :is(.journal-index, .journal-post) .journal-card-title { font-size: calc(var(--text-heading) * .75); }
+.gardenia-site .journal-article .public-story-title {
+  font-size: clamp(var(--text-heading), 7.25vw, var(--text-display));
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: var(--font-weight-display);
+  overflow-wrap: break-word;
+}
+.gardenia-site :is(.journal-index, .journal-post) { overflow-wrap: anywhere; }
+.journal-browser { overflow-anchor: none; }
+.journal-reading-copy { max-width: 65ch; }
+.journal-article .journal-rich > :first-child { margin-top: 0; }
+.gardenia-site .journal-article .journal-rich h2 {
+  font-size: calc(var(--text-heading) * .75);
+  line-height: var(--text-heading--line-height);
+}
+.gardenia-site .journal-post .journal-rich h3 {
+  font-family: var(--font-heading);
+  font-size: calc(var(--text-body) * 2);
+  line-height: var(--text-heading--line-height);
+  letter-spacing: var(--text-heading--letter-spacing);
+  font-weight: var(--font-weight-heading);
+}
+.gardenia-site .journal-post .journal-rich :is(p, li) {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+}
+.journal-content-links {
+  padding-inline: var(--ds-space-xs);
+  scrollbar-width: thin;
+  scroll-padding-block: var(--ds-space-sm);
+}
+.gardenia-site .journal-browser :is([role="status"], #journal-results-heading):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.journal-article .journal-rich blockquote {
+  margin-block: var(--ds-space-2xl);
+  padding: var(--ds-space-xl);
+  border-left-color: var(--input);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.journal-article .journal-rich blockquote > :first-child { margin-top: 0; }
+.journal-article .journal-rich blockquote > :last-child { margin-bottom: 0; }
+.journal-article .journal-rich :is(h2, h3):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-site :is(.journal-index, .journal-post) :is(summary, input, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.journal-model-note > summary::-webkit-details-marker { display: none; }
+.journal-reading-copy .journal-rich a { overflow-wrap: anywhere; }
+.journal-reading-copy .journal-rich strong { font-weight: 700; }
+.journal-reading-copy .journal-rich pre { max-width: 100%; }
+.journal-reading-copy .journal-rich :is(h2, h3) { hyphens: none; }
+.journal-reading-aside { align-self: start; }
+@media (min-width: 1024px) and (min-height: 640px) {
+  .gardenia-site .journal-post .journal-reading-aside {
+    position: sticky;
+    top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--ds-space-lg));
+  }
+  .journal-content-links {
+    max-height: min(60dvh, calc(100dvh - var(--mobile-header-height, var(--ds-space-3xl)) - var(--ds-space-2xl) * 3));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 639px) {
+  .gardenia-site :is(.journal-index, .journal-post) .journal-card-title,
+  .gardenia-site .journal-article .journal-rich h2 { font-size: calc(var(--text-body) * 2); }
+  .journal-article .journal-rich blockquote { padding: var(--ds-space-lg) var(--ds-space-md); }
+  .gardenia-site .journal-post .journal-rich h3 { font-size: calc(var(--text-body) * 1.75); }
+  .gardenia-site :is(.journal-invitation, .journal-action-row) .ds-button { width: 100%; }
+  .gardenia-site .journal-article .journal-action-row { align-items: stretch; flex-direction: column; gap: var(--ds-space-sm); }
+  .journal-reading-copy .journal-rich > :is(h2, h3) { margin-top: var(--ds-space-xl); }
+}
+@media (max-width: 639px) { .journal-rich blockquote { padding-inline: var(--ds-space-md); } }

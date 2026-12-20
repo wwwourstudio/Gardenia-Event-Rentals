@@ -1,0 +1,23 @@
+{
+  "name": "vibe-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/vite",
+    "build": "npm run build --workspace=apps/vite",
+    "preview": "npm run preview --workspace=apps/vite",
+    "lint": "npm run typecheck --workspace=apps/vite",
+    "typecheck": "npm run typecheck --workspace=apps/vite",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "add:three-r18": "npm run add:three-r18 --workspace=apps/vite",
+    "add:p5": "npm run add:p5 --workspace=apps/vite"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0",
+    "turbo": "^2.3.0"
+  }
+}

@@ -1,0 +1,71 @@
+/* The native dialog and shared viewport adapter own placement. This selector
+   also wins the shared modal-width declaration, including portalled dialogs. */
+body dialog.gardenia-account-dialog:modal {
+  --modal-width: var(--container-5xl);
+  width: min(var(--modal-width), calc(100% - var(--ds-space-xl)));
+  max-width: min(var(--modal-width), calc(100% - var(--ds-space-xl)));
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-xl));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.gardenia-account-dialog::backdrop {
+  background: color-mix(in srgb, var(--primary) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+body dialog.gardenia-account-dialog:modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.gardenia-account-dialog > :is(header, footer) { flex-shrink: 0; }
+.gardenia-account-dialog .account-dialog-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scroll-padding-block: var(--ds-space-md);
+  overflow-wrap: anywhere;
+}
+.account-horizontal-layout { align-items: stretch; grid-template-columns: minmax(0, 1fr); }
+.gardenia-account-dialog :is(input, button, a, summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gardenia-account-dialog .account-password-input { padding-right: var(--ds-space-2xl); }
+.gardenia-account-dialog .ds-input { min-width: 0; font-size: var(--text-body); }
+.gardenia-account-dialog .ds-input[aria-invalid="true"] { border-color: var(--destructive); }
+.gardenia-account-dialog fieldset[hidden],
+.gardenia-account-dialog #profile-settings-panel > div[hidden] { display: none; }
+.gardenia-account-dialog #profile-settings-panel .ds-field { min-width: 0; }
+.gardenia-account-dialog .account-profile-actions { justify-content: flex-end; }
+.gardenia-account-dialog [role="tablist"] { scroll-padding-inline: var(--ds-space-sm); }
+.gardenia-account-dialog .account-feedback:focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gardenia-account-dialog :is(input, .account-feedback) { scroll-margin-block: var(--ds-space-md); }
+.gardenia-account-dialog button[data-loading="true"]:disabled { opacity: 1; cursor: progress; }
+.gardenia-account-dialog button:disabled:hover { transform: none; }
+.account-dialog-footer > .ds-button { max-width: 100%; }
+@media (min-width: 768px) {
+  .account-horizontal-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .account-form-column { border-left: 1px solid var(--border); }
+  body dialog.gardenia-account-dialog:modal[data-account-state="signed-in"] { --modal-width: var(--container-6xl); }
+  .gardenia-account-dialog[data-account-state="signed-in"] .account-horizontal-layout { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
+}
+@media (max-width: 767px) {
+  .account-form-column { border-top: 1px solid var(--border); }
+}
+@media (max-width: 639px) {
+  body dialog.gardenia-account-dialog:modal {
+    width: calc(100% - var(--ds-space-md));
+    max-width: calc(100% - var(--ds-space-md));
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-md));
+  }
+  .gardenia-account-dialog .account-dialog-body { padding: 0; }
+  .account-dialog-footer { flex-direction: column; align-items: stretch; }
+  .account-profile-actions > button { flex: 1; }
+}
+@media (max-height: 479px) and (max-width: 767px) {
+  body dialog.gardenia-account-dialog:modal[open] { display: block; overflow-y: auto; }
+  .gardenia-account-dialog .account-dialog-body { overflow: visible; }
+}

@@ -1,0 +1,85 @@
+/* Shared intrinsic sizing, not a second theme. Percentages describe the
+   available inline space; content and image ratios determine block size.
+   Keep text measures, touch targets and locally scrolling data tables intact. */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+}
+
+#root { min-height: 100dvh; }
+
+:where(.gardenia-site, .gardenia-owner) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(main, section, article, aside,
+  header, footer, nav, form, fieldset, figure, .grid, .flex) {
+  min-width: 0;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(.grid, .flex) > :where(div,
+  section, article, aside, figure, form, fieldset, header, footer, nav) {
+  min-width: 0;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(img, video, canvas, iframe) {
+  max-width: 100%;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(input, select, textarea):not(
+  [type="checkbox"], [type="radio"], [type="range"], [type="hidden"]) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+:where(.gardenia-site, .gardenia-owner) .ds-field > .ds-input {
+  width: 100%;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(.ds-button, .ds-tab) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(.ds-button, .ds-tab) > svg {
+  flex-shrink: 0;
+}
+
+:where(.gardenia-site, .gardenia-owner) :where(pre, .overflow-x-auto,
+  .table-scroll-shell, .table-scroll-viewport, .mobile-table-scroll) {
+  max-width: 100%;
+}
+
+/* A nested shell must not apply the outside page gutter a second time. */
+.gardenia-site .editorial-shell .editorial-shell {
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 0;
+}
+
+/* Long-form copy intentionally retains its character-based reading measure.
+   Only layout wrappers expand; do not stretch every paragraph to the viewport. */
+.gardenia-site .journal-reading-copy {
+  width: 100%;
+}
+
+/* Browser zoom and native text resizing remain available. No transform:scale,
+   fixed page heights, JS viewport measurements or shrinking tap targets. */
+@media (max-width: 767px) {
+  /* Stop boundary bounce/pull-to-refresh, not reading: the document remains
+     naturally scrollable; only real dialogs own an internal vertical pane. */
+  html { overscroll-behavior-y: none; }
+  .gardenia-site #page-content [data-route-presence] > main { min-height: 0; }
+  .gardenia-site #page-content { min-width: 0; }
+}
+@media (max-width: 639px) {
+  :where(.gardenia-site, .gardenia-owner) :where(.ds-button, .ds-tab, .ds-input) {
+    min-height: var(--ds-space-2xl);
+  }
+}

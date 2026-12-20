@@ -1,0 +1,138 @@
+{
+  "title": "Gardenia operational, technical, and financial development roadmap",
+  "source": "User-supplied Master Operational, Technical, and Financial Scaling Blueprint for Event Rental Enterprises",
+  "authority": "Primary direction for future development; not a declaration that proposed features are implemented or that business policies have been approved.",
+  "scopeOfThisChange": "Persist development direction only. No appearance, routes, pricing, inventory, contracts, payment requirements, integrations, or customer workflows are changed by this file.",
+  "guidingObjective": "Unify accurate inventory, accountable warehouse execution, transparent owner-controlled pricing, and inspiration-to-quote workflows before adding advanced automation.",
+  "preserve": [
+    "Gardenia branding, applied design-system tokens, authorized photography, and accessible desktop-first responsive layouts.",
+    "All existing public and Studio routes and customer and owner workflows.",
+    "Quote creation, editing, review, and submission without adding mandatory payment; a quote is not a confirmed booking.",
+    "Existing drafts, client inputs, approved business settings, inventory records, and conflict safeguards.",
+    "Journal, Galleries, Atelier/inspiration, rental catalog, and inquiry handoffs as parts of one connected planning experience."
+  ],
+  "deliveryPrinciples": [
+    "Work incrementally toward this roadmap rather than introducing unrelated features.",
+    "Inspect and reuse the existing implementation before replacing or extending it.",
+    "Prefer operational correctness, explainable decisions, and manual fallbacks over unsupported automation claims.",
+    "Treat benchmark rates, percentages, projections, conversion claims, legal assertions, and insurance outcomes in the source as unverified research, not Gardenia facts.",
+    "Require owner approval for rates, minimums, weekend rules, waivers, deposits, service origin, delivery rules, and contract terms before applying changes.",
+    "Identify demo, local-only, prototype, and disconnected states next to the relevant controls; announce only confirmed outcomes.",
+    "Do not represent browser-only state as authoritative shared inventory, authentication, durable cloud storage, or multi-user transaction safety.",
+    "Preserve accessible keyboard operation, failure recovery, unsaved edits, conflict protection, and explicit review before publishing or committing changes."
+  ],
+  "implementationSequence": [
+    {
+      "priority": 1,
+      "workstream": "Trusted inventory and reservation foundation",
+      "direction": [
+        "Establish stable SKUs, validated quantities and dimensions, owner-provided costs and rates, package/component relationships, and auditable changes.",
+        "Model time-indexed reservations, turnaround buffers, maintenance lockouts, event conflicts, and explicit lifecycle transitions.",
+        "Retain reviewed CSV onboarding with column mapping, validation, duplicate detection, and safe update previews.",
+        "Offer Google Sheets synchronization only through a supported, explicitly connected service; a button or public sheet import is not authenticated background sync."
+      ],
+      "acceptanceCriteria": [
+        "Existing commitments cannot be invalidated by an inventory edit or import.",
+        "Package reservations and standalone rentals compete for the same underlying component stock, without double-counting or ignoring dependencies.",
+        "Availability is checked for the complete required interval, including applicable buffers and maintenance holds.",
+        "A real shared reservation service must perform stock checks and allocation atomically; concurrent clients cannot rely on a check-then-write browser flow.",
+        "Rejected or stale changes preserve the user's draft and explain how to resolve the conflict."
+      ]
+    },
+    {
+      "priority": 2,
+      "workstream": "Warehouse execution and the Hospital",
+      "direction": [
+        "Support sequential Pulled, Prepped, and Loaded verification for each order line and its required accessories.",
+        "Record quantities, exceptions, responsible operators, storage locations, and dispatch readiness.",
+        "Introduce return inspections and a dedicated Hospital maintenance workflow with stock isolation, repair notes, and explicit QC release.",
+        "Prioritize repairs using explainable component scarcity and affected approved orders, without claiming autonomous optimization."
+      ],
+      "acceptanceCriteria": [
+        "Missing quantities or accessories block dispatch readiness until explicitly resolved.",
+        "Damaged stock remains unavailable until an authorized QC release.",
+        "Returns, repairs, and verification events remain auditable and cannot silently erase history.",
+        "Barcode or RFID verification is labeled as such only when real hardware or scanning support has been implemented."
+      ]
+    },
+    {
+      "priority": 3,
+      "workstream": "Owner-controlled financial architecture",
+      "direction": [
+        "Develop configurable rate rules, weekend/multi-day pricing, order minimums, protective waivers, delivery mileage, labor, and equipment charges.",
+        "Keep asset acquisition cost, utilization, repair cost, and realized revenue distinct so ROI and margin calculations are explainable.",
+        "Show itemized rental subtotal, configured charges, total, and any owner-approved minimum due and remaining balance.",
+        "Keep quoting separate from contract acceptance, payment collection, and confirmed reservation."
+      ],
+      "acceptanceCriteria": [
+        "No benchmark from the source becomes a default customer charge without owner approval.",
+        "Draft and final totals use consistent validated rules and disclose their basis.",
+        "Delivery eligibility uses the owner-confirmed dispatch origin, not an assumed contact address.",
+        "Deposits and card holds require an appropriately connected payment workflow; no secrets are embedded in the client.",
+        "Payment, email, and booking success appear only after a confirmed service outcome."
+      ]
+    },
+    {
+      "priority": 4,
+      "workstream": "JEPA-assisted inspiration and catalog matching",
+      "direction": [
+        "Connect uploaded inspiration, board links, explicit client notes, catalog metadata, and inquiry briefs.",
+        "Suggest catalog alternatives using explainable style, dimensions, materials, and validated availability.",
+        "Keep suggested items in a reviewable wishlist rather than automatically confirming a booking.",
+        "Explore model-backed embeddings and vector search only after the model, runtime, index, consent, and evaluation pipeline actually exist."
+      ],
+      "acceptanceCriteria": [
+        "Label experimental tools JEPA Prototype guidance and state actual limitations.",
+        "Do not call heuristic tags or ordinary image embeddings a validated JEPA model.",
+        "A Pinterest board link is not OAuth authorization, API ingestion, or access to private pins.",
+        "Embedding dimensions follow the selected model; 768 dimensions are a proposal, not a universal JEPA requirement.",
+        "Suggested matches do not imply stock confirmation or bypass owner/customer review."
+      ]
+    },
+    {
+      "priority": 5,
+      "workstream": "Grounded content and B2B growth",
+      "direction": [
+        "Build useful category, occasion, and actual service-area content grounded in owner-approved products, rates, dimensions, and authorized setup media.",
+        "Connect Journal and Galleries to relevant inspiration, inquiries, and rental categories without turning inspiration imagery into invented inventory.",
+        "Support local venue and planner relationships with reviewed trade terms and attributable referrals.",
+        "Require editorial approval before publishing generated content or sending material to external business profiles."
+      ],
+      "acceptanceCriteria": [
+        "Do not invent venues served, client stories, reviews, awards, inventory facts, local presence, or performance metrics.",
+        "External publishing and business-profile synchronization are presented as live only when their supported services are connected.",
+        "Retain the existing public Journal date-visibility behavior and existing editorial routing."
+      ]
+    },
+    {
+      "priority": 6,
+      "workstream": "Risk, field safety, and advanced planning",
+      "direction": [
+        "Support documented site surveys, equipment-specific installation checks, power planning, return inspection evidence, and human-reviewed damage reports.",
+        "Validate applicable manufacturer instructions, current regulations, insurance requirements, and jurisdiction-specific terms with qualified reviewers.",
+        "Evaluate browser-based spatial planning only after reliable catalog dimensions, component data, performance budgets, and accessible non-3D alternatives are established.",
+        "Treat visual damage detection, telematics, insurance exports, Rust/WASM/WebGPU rendering, and autonomous workflows as separately scoped future integrations."
+      ],
+      "acceptanceCriteria": [
+        "An embedding-distance threshold alone cannot authorize a damage charge or release a financial hold.",
+        "Require human evidence review and approved dispute procedures before financial action.",
+        "Do not promise chargeback immunity, guaranteed legal enforceability, regulatory compliance, insurance discounts, or AI inspection accuracy.",
+        "Do not claim production 3D rendering, live computer vision, or formal verification from illustrative code."
+      ]
+    }
+  ],
+  "technicalCaveatsFromSource": [
+    "The provided availability SQL is illustrative: it is not an atomic reservation transaction, does not model Hospital quantities, and requires review of package allocation, nested components, cycles, buffer boundaries, and concurrency.",
+    "Summing all reservations that touch a long requested interval can overstate simultaneous consumption; define and test peak time-indexed occupancy semantics.",
+    "The Lean no-overbook example assumes the desired invariant rather than proving that a production write path preserves it, and the state-history proof contains sorry. No completed proof or concurrency guarantee is established.",
+    "The WGSL example produces a material-color calculation, not a completed spatial ray-marching renderer; a Rust/WASM application, scene traversal, camera model, and rendering pipeline remain to be designed.",
+    "JEPA similarity search, visual damage detection, Pinterest ingestion, payment holds, and Google Business Profile publishing each require real supported services and independent validation."
+  ],
+  "ownerDecisionsRequiredBeforeActivation": [
+    "Operating jurisdiction, actual service area, and confirmed warehouse/dispatch origin.",
+    "Approved rate schedules, minimum order, weekend/multi-day rules, waiver coverage, taxes, delivery fees, and labor rules.",
+    "Deposit, authorization-hold, cancellation, weather, damage, dispute, and contract policies reviewed for the business.",
+    "Inventory source of truth, supported backend/service connections, staff permissions, and auditing responsibilities.",
+    "Model selection, image permissions and retention, evaluation criteria, and human approval boundaries for AI-assisted features."
+  ]
+}

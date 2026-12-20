@@ -1,0 +1,199 @@
+/* Contact-only composition. Keep shared public rules and design tokens intact.
+   The route-qualified geometry below intentionally owns the existing unlayered
+   hero, sticky-aside and phone-form declarations. No viewport-height hero. */
+.contact-editorial { overflow-wrap: break-word; }
+.contact-editorial :is(h1, h2, h3) { text-wrap: balance; }
+.contact-editorial summary::-webkit-details-marker { display: none; }
+.contact-editorial #inquiry form { overflow-anchor: none; }
+
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-editorial .contact-hero {
+  min-block-size: 0;
+  padding-block: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-layout {
+  align-items: center;
+  column-gap: 4%;
+  row-gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .public-hero-title {
+  font-size: clamp(var(--text-heading), calc(200% + 2.2vw), calc(var(--text-heading) * 1.5));
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-portrait {
+  inline-size: 100%;
+  max-inline-size: var(--container-xs);
+  margin: 0;
+  justify-self: end;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-photo {
+  aspect-ratio: 4 / 5;
+  max-block-size: none;
+  inline-size: 100%;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-photo img {
+  object-position: 50% 25%;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ds-space-lg);
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-channel-grid {
+  column-gap: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-channel > a {
+  overflow-wrap: anywhere;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-editorial > #inquiry {
+  padding-block: var(--ds-space-2xl) calc(var(--ds-space-2xl) * 2);
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-inquiry-aside {
+  position: static;
+}
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-inquiry-layout {
+  column-gap: 4%;
+  row-gap: var(--ds-space-xl);
+}
+
+/* The panel, not the viewport, decides when two form columns will fit. */
+.contact-editorial .contact-form-column { container: contact-inquiry / inline-size; }
+.contact-editorial #inquiry :is(.ds-field, fieldset) { min-inline-size: 0; }
+.contact-editorial #inquiry :is(input, select, textarea) { max-inline-size: 100%; }
+.contact-editorial #inquiry input[type="date"] { min-inline-size: 0; }
+.contact-editorial #inquiry .ds-radio {
+  align-items: center;
+  gap: var(--ds-space-sm);
+  cursor: pointer;
+}
+.contact-editorial #inquiry .ds-radio input {
+  flex-shrink: 0;
+  border-color: var(--input);
+}
+.contact-editorial #inquiry .ds-radio input:checked { border-color: var(--primary); }
+.contact-editorial #inquiry .ds-radio-group[aria-invalid="true"] .ds-radio {
+  border-color: var(--destructive);
+}
+.contact-editorial #inquiry .ds-radio-group[aria-invalid="true"] > legend {
+  color: var(--destructive);
+}
+.contact-editorial #inquiry nav button:disabled {
+  color: var(--muted-foreground);
+  border-top-style: dashed;
+  cursor: not-allowed;
+}
+.contact-editorial #inquiry [role="alert"] a { overflow-wrap: anywhere; }
+
+.contact-editorial :is(a, button, summary, input, select, textarea, [tabindex="-1"]):focus-visible,
+.contact-editorial #inquiry label:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.contact-editorial #inquiry :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.contact-editorial #inquiry :is(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--destructive);
+}
+.gardenia-site .contact-editorial #studio-details :is(a, button):focus-visible {
+  outline-color: var(--primary-foreground);
+}
+/* Header can reappear on upward scroll: use its live offset for anchors. */
+#gardenia-top.gardenia-site[data-public-path="/contact"] .contact-editorial :is(#inquiry, #studio-details, #contact-questions, #inquiry-title) {
+  scroll-margin-top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+
+@container contact-inquiry (max-width: 38rem) {
+  .contact-service-options,
+  .contact-event-fields,
+  .contact-personal-fields,
+  .contact-review-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contact-event-fields > .ds-field,
+  .contact-personal-fields > .ds-field { grid-column: 1 / -1; }
+  .contact-step-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .contact-step-actions > button {
+    width: 100%;
+    margin-inline-start: 0;
+    justify-content: center;
+  }
+  .contact-email-actions { flex-direction: column; }
+  .contact-email-actions > :is(a, button) { width: 100%; }
+}
+
+@media (min-width: 1280px) and (min-height: 800px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-inquiry-aside {
+    position: sticky;
+    top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+  }
+}
+@media (max-width: 1279px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-editorial > :is(#studio-details, #contact-questions) {
+    padding-block: calc(var(--ds-space-xl) * 2);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-layout {
+    column-gap: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-photo {
+    aspect-ratio: 4 / 5;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--ds-space-sm);
+  }
+}
+@media (max-width: 767px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero {
+    padding-block: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-portrait {
+    inline-size: 65%;
+    max-inline-size: var(--container-xs);
+    justify-self: center;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-photo {
+    aspect-ratio: 4 / 5;
+  }
+}
+@media (max-width: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-portrait {
+    inline-size: 65%;
+    max-inline-size: var(--container-xs);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-hero .contact-hero-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--ds-space-sm);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] .contact-editorial > :is(#inquiry, #studio-details, #contact-questions) {
+    padding-block: var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] #inquiry .contact-inquiry-layout {
+    row-gap: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] #inquiry .contact-form-column > form {
+    padding: var(--ds-space-md);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/contact"] #inquiry nav ol {
+    gap: var(--ds-space-sm);
+  }
+}
+@media (max-width: 359px) {
+  #gardenia-top.gardenia-site[data-public-path="/contact"] #inquiry .contact-form-column > form {
+    padding: var(--ds-space-md);
+  }
+}
+@media (forced-colors: active) {
+  .contact-editorial #inquiry .ds-radio:has(input:checked) { outline: 2px solid Highlight; }
+}

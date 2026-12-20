@@ -1,0 +1,51 @@
+/* The product dialog is deliberately scoped; global Studio layout stays unchanged. */
+.gardenia-owner dialog.product-inspector:modal {
+  width: min(100%, var(--container-2xl));
+  max-width: 100%;
+}
+.gardenia-owner dialog.mobile-product-editor:modal {
+  width: calc(100% - var(--ds-space-2xl));
+  max-width: 1440px;
+  height: min(92dvh, 1040px);
+  max-height: calc(100dvh - var(--ds-space-xl));
+  margin-block: var(--ds-space-lg) auto;
+  border-radius: var(--radius-sm);
+}
+.mobile-product-editor .mobile-product-editor-tabs { scrollbar-width: thin; }
+.gardenia-owner #owner-content .mobile-product-editor .mobile-product-editor-tabs .ds-tab {
+  justify-content: flex-start;
+  padding-inline: var(--ds-space-md);
+  white-space: normal;
+}
+.mobile-product-editor .mobile-product-editor-tabs .ds-tab[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.mobile-product-editor :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.mobile-product-editor .ds-tab-panel[hidden] { display: none; }
+@media (max-width: 1023px) {
+  .gardenia-owner .mobile-product-editor .mobile-product-editor-tabs {
+    display: flex;
+    flex-direction: row;
+    gap: var(--ds-space-sm);
+    overflow-x: auto;
+  }
+  .gardenia-owner .mobile-product-editor .mobile-product-editor-tabs .ds-tab {
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: var(--ds-space-md);
+  }
+}
+@media (max-width: 767px) {
+  .gardenia-owner dialog.mobile-product-editor:modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin-block: 0;
+    border-radius: 0;
+  }
+}

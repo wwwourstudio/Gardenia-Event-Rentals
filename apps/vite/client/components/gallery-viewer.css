@@ -1,0 +1,52 @@
+/* Photo viewer geometry is isolated from legacy mobile modal rules. */
+.gallery-lightbox.gallery-viewer {
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  padding-top: max(var(--ds-space-md), env(safe-area-inset-top));
+  padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom));
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.gallery-lightbox.gallery-viewer[data-state="open"] { opacity: 1; }
+.gallery-lightbox.gallery-viewer[data-state="closing"] { pointer-events: none; }
+.gallery-lightbox.gallery-viewer::backdrop { opacity: 0; transition: opacity 180ms ease; }
+.gallery-lightbox.gallery-viewer[data-state="open"]::backdrop { opacity: 1; }
+.gallery-viewer-layout { grid-template-rows: auto minmax(0, 1fr) auto; }
+.gallery-viewer-main { grid-template-rows: minmax(0, 1fr) auto; }
+.gallery-viewer-caption {
+  max-height: 36dvh;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: var(--ds-space-sm);
+  padding-inline: var(--ds-space-xs);
+  padding-bottom: var(--ds-space-xs);
+}
+.gallery-viewer-caption:focus-visible { outline: 2px solid var(--primary-foreground); outline-offset: -2px; }
+.gallery-viewer-image { touch-action: pan-y pinch-zoom; }
+.gallery-viewer-thumbnails {
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--ds-space-xs);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary-foreground) 45%, transparent) transparent;
+}
+/* A thumbnail's focus ring stays inside its rail rather than being clipped. */
+.gallery-lightbox.gallery-viewer .gallery-viewer-thumbnails button:focus-visible { outline-offset: -2px; }
+
+@media (min-width: 1024px) {
+  .gallery-lightbox.gallery-viewer { padding-block: var(--ds-space-xl); }
+  .gallery-viewer-layout { width: 100%; max-width: 100%; margin-inline: auto; }
+  .gallery-viewer-main { grid-template-columns: minmax(0, 1fr) minmax(0, 24%); grid-template-rows: minmax(0, 1fr); }
+  .gallery-viewer-caption { max-height: none; }
+  .gallery-viewer-thumbnails { width: max-content; max-width: 100%; margin-inline: auto; }
+}
+@media (max-width: 1023px) and (max-height: 540px) and (orientation: landscape) {
+  .gallery-lightbox.gallery-viewer { padding-block: var(--ds-space-sm); }
+  .gallery-viewer-layout { gap: var(--ds-space-sm); }
+  .gallery-viewer-main { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .gallery-viewer-caption { max-height: none; }
+  .gallery-viewer-footer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-lightbox.gallery-viewer,
+  .gallery-lightbox.gallery-viewer::backdrop { transition: none; }
+}

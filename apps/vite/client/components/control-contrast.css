@@ -1,0 +1,105 @@
+/* Shared action geometry lives outside the generated recipe/utility layers,
+   just like the contrast repair below. The screenshots show the layered
+   recipe's padding is not controlling the rendered buttons; changing another
+   px utility would leave labels and arrows flush against their fills again.
+   Cover public, Studio and portalled actions without padding ordinary links,
+   image controls, navigation rows, switches or tabs. */
+.ds-button {
+  box-sizing: border-box;
+  min-block-size: var(--ds-space-2xl);
+  max-inline-size: 100%;
+  padding-block: var(--ds-space-sm);
+  padding-inline: var(--ds-space-lg);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  touch-action: manipulation;
+}
+
+/* Preserve intentional wider editorial gaps; give all other actions a clear
+   separation between their label and icon. Text plus one SVG is NOT an
+   icon-only button, so do not detect these with svg:only-child. */
+.ds-button:not([class*="gap-"]) { gap: var(--ds-space-sm); }
+.ds-button > svg { flex-shrink: 0; }
+
+/* Existing explicit square controls keep their compact geometry and usable
+   targets, rather than squeezing an arrow inside text-button side padding. */
+.ds-button:is(.size-11, .size-12) {
+  min-inline-size: var(--ds-space-2xl);
+  padding: var(--ds-space-sm);
+  flex-shrink: 0;
+}
+
+.ds-button:hover { transform: none; }
+.ds-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ds-button:disabled,
+.ds-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.ds-button[aria-busy="true"] { cursor: wait; }
+
+@media (max-width: 639px) {
+  .ds-button { padding-inline: var(--ds-space-md); }
+  .ds-button:is(.size-11, .size-12) { padding-inline: var(--ds-space-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-button { transition: none; }
+}
+
+/* Recipe repair, not a palette override. Keep the fill and foreground owned
+   by the same control, outside the generated recipe/utility layer cascade.
+   This also covers native dialogs and portaled Studio/account actions. */
+.ds-button.ds-button-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.ds-button.ds-button-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+  color: var(--primary-foreground);
+}
+.ds-button.ds-button-primary:active,
+.ds-button.ds-button-primary:focus-visible {
+  color: var(--primary-foreground);
+}
+.ds-button.ds-button-primary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ds-button.ds-button-primary :where(span, svg) { color: inherit; }
+
+/* An already-added quote item is intentionally a light, disabled status,
+   rather than another dark action. Preserve its paired success treatment. */
+.ds-button.ds-button-primary[data-selected="true"][class~="data-[selected=true]:bg-accent"] {
+  background-color: var(--accent);
+  border-color: var(--border);
+  color: var(--accent-foreground);
+}
+
+/* Only controls that explicitly opt into a charcoal selected-state utility
+   receive this pair; light/inverse secondary actions are left untouched. */
+.ds-button[class~="aria-pressed:bg-primary"][aria-pressed="true"],
+.ds-button[class~="aria-selected:bg-primary"][aria-selected="true"],
+.ds-tab[class~="aria-selected:bg-primary"][aria-selected="true"] {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@media (forced-colors: active) {
+  .ds-button.ds-button-primary {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+  .ds-button.ds-button-primary:hover:not(:disabled),
+  .ds-button.ds-button-primary:active,
+  .ds-button.ds-button-primary:focus-visible { color: ButtonText; }
+}

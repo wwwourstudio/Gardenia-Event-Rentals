@@ -1,0 +1,9 @@
+.studio-table { width: 100%; border-collapse: collapse; }
+.studio-table th, .studio-table td { padding: var(--ds-space-md) var(--ds-space-lg); text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.studio-table th { font-family: var(--font-label); font-size: var(--text-label); font-weight: var(--font-weight-label); background: var(--secondary); }
+.studio-table td { font-family: var(--font-body); font-size: var(--text-body); }
+.gardenia-site summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+@media (pointer: coarse), (max-width: 767px) {
+  .parallax-photo { animation: none; transform: none; }
+  .gardenia-parallax { background-attachment: scroll; }
+}

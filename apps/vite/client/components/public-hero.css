@@ -1,0 +1,32 @@
+/* One public hero baseline. Route-specific editorial compositions live in
+   their page stylesheet; no duplicate phone overrides or forced form stages.
+   Bound viewport height for full-page editor canvases and short/zoomed windows. */
+.gardenia-site:is(
+  [data-public-path="/"], [data-public-path="/about"], [data-public-path="/services"]
+) main > :is(section, header):first-child {
+  display: grid;
+  align-content: center;
+  min-block-size: min(calc(100svh - var(--public-header-offset, 0px)), calc(var(--ds-space-3xl) * 7));
+  padding-block: clamp(var(--ds-space-2xl), 5vw, var(--ds-space-3xl));
+  box-sizing: border-box;
+}
+/* Browsing and inquiry pages are task-first. Never put a viewport of empty
+   space between a visitor and the gallery, inventory, article or form. */
+.gardenia-site:is(
+  [data-public-path="/gallery"], [data-public-path="/journal"], [data-public-path="/blog"],
+  [data-public-path="/rentals"], [data-public-path="/contact"], [data-public-path="/request-quote"],
+  [data-public-path="/inspiration"], [data-public-path="/custom-pieces"], [data-public-path="/planner"]
+) main > :is(section, header):first-child {
+  min-block-size: 0;
+}
+.gardenia-site main > :is(section, header):first-child :where(.public-hero-title, .home-hero-title) {
+  text-wrap: balance;
+}
+@media (max-width: 63.999rem), (max-height: 38rem) {
+  .gardenia-site:is(
+    [data-public-path="/"], [data-public-path="/about"], [data-public-path="/services"]
+  ) main > :is(section, header):first-child {
+    min-block-size: 0;
+    padding-block: var(--ds-space-xl) var(--ds-space-2xl);
+  }
+}

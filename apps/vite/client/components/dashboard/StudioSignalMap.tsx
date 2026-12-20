@@ -1,0 +1,20 @@
+import { Link } from "react-router-dom";
+import { ArrowUpRight, GitBranch, ShieldCheck } from "lucide-react";
+import { useOperations } from "../../lib/operations-context";
+
+export function StudioSignalMap() {
+  const { signals, counts, remote } = useOperations();
+  return <aside className="space-y-ds-xl">
+    <section className="border border-border bg-card" aria-labelledby="signal-map-title">
+      <header className="border-b border-border p-ds-lg"><span className="type-caption flex items-center gap-ds-sm text-muted-foreground"><GitBranch size={15} aria-hidden="true" />THE SHARED PICTURE</span><h2 id="signal-map-title" className="workspace-section-title mt-ds-md">One studio. Connected.</h2><p className="type-body mt-ds-sm text-muted-foreground">Better inputs travel through the entire workflow.</p></header>
+      <nav aria-label="Connected studio workstreams" className="divide-y divide-border">
+        <Link to="/dashboard/quotes" className="flex items-center gap-ds-md p-ds-lg hover:bg-secondary"><span className="type-caption flex size-9 shrink-0 items-center justify-center border border-border">01</span><div className="min-w-0 flex-1"><p className="type-label">Understand the occasion</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${counts.requests} open requests → event context`}</p></div><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to="/dashboard/products" className="flex items-center gap-ds-md p-ds-lg hover:bg-secondary"><span className="type-caption flex size-9 shrink-0 items-center justify-center border border-border">02</span><div className="min-w-0 flex-1"><p className="type-label">Curate with real pieces</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${counts.products} active products → grounded proposals`}</p></div><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to="/dashboard/calendar" className="flex items-center gap-ds-md p-ds-lg hover:bg-secondary"><span className="type-caption flex size-9 shrink-0 items-center justify-center border border-border">03</span><div className="min-w-0 flex-1"><p className="type-label">Check before committing</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${counts.conflicts} stock conflicts → availability review`}</p></div><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to="/dashboard/orders" className="flex items-center gap-ds-md p-ds-lg hover:bg-secondary"><span className="type-caption flex size-9 shrink-0 items-center justify-center border border-border">04</span><div className="min-w-0 flex-1"><p className="type-label">Prepare every detail</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${counts.upcoming} confirmed upcoming events → fulfillment`}</p></div><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link to="/dashboard/intelligence?view=signals" className="flex items-center gap-ds-md p-ds-lg hover:bg-secondary"><span className="type-caption flex size-9 shrink-0 items-center justify-center border border-border">05</span><div className="min-w-0 flex-1"><p className="type-label">Review. Refine. Repeat.</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${signals.length} actionable signals → owner feedback`}</p></div><ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </nav>
+    </section>
+    <section className="border border-border bg-secondary p-ds-lg" aria-labelledby="advisory-policy-title"><ShieldCheck size={22} strokeWidth={1.5} aria-hidden="true" /><h2 id="advisory-policy-title" className="type-label mt-ds-md">Intelligent support. Human decisions.</h2><p className="type-body mt-ds-md text-muted-foreground">JEPA-inspired, not a trained JEPA model. Local rules connect your records; nothing is booked, published, or sent automatically.</p><Link to="/dashboard/connections#intelligence-endpoint" className="type-label mt-ds-md inline-flex min-h-11 items-center gap-ds-sm underline underline-offset-4">{remote ? "Inspect model connection" : "Connect your deployed model"}<ArrowUpRight size={15} aria-hidden="true" /></Link></section>
+  </aside>;
+}

@@ -1,0 +1,136 @@
+/* Owner-only structural rules; all visual values come from Gardenia tokens. */
+.gardenia-owner .workspace-dialog { width: 96%; max-height: calc(100dvh - var(--ds-space-xl)); }
+.gardenia-owner .workspace-dialog::backdrop { background: color-mix(in srgb, var(--primary) 65%, transparent); }
+.gardenia-owner .workspace-guidance-dialog::backdrop { background: color-mix(in srgb, var(--primary) 40%, transparent); }
+.gardenia-owner .workspace-guidance-dialog { width: max(32%, var(--container-lg)); max-width: 100%; max-height: 100dvh; }
+.gardenia-owner .workspace-guidance-dialog[open] { display: flex; flex-direction: column; }
+.gardenia-owner .workspace-guidance-dialog > header { flex-shrink: 0; }
+.gardenia-owner .workspace-guidance-body { overscroll-behavior-y: contain; scroll-padding-block: var(--ds-space-md); }
+.gardenia-owner .table-scroll-viewport { overscroll-behavior-x: contain; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
+.gardenia-owner .table-scroll-shell { container: table-shell / inline-size; }
+.gardenia-owner .owner-workspace > footer { padding-inline: var(--ds-space-md); }
+.gardenia-owner .owner-workspace > footer > a { min-width: 0; }
+.gardenia-owner .workspace-search[open] { display: flex; flex-direction: column; }
+.gardenia-owner .workspace-search > :not(.overflow-y-auto) { flex-shrink: 0; }
+.gardenia-owner .workspace-search > .overflow-y-auto { flex-shrink: 1; overscroll-behavior-y: contain; scroll-padding-block: var(--ds-space-sm); }
+.gardenia-owner .workspace-dialog > .grid { max-height: inherit; }
+.gardenia-owner .workspace-dialog form > .overflow-y-auto { max-height: 60dvh; }
+.gardenia-owner .workspace-rail { align-self: start; }
+.gardenia-owner #owner-sidebar nav { padding-bottom: var(--ds-space-md); }
+.gardenia-owner #owner-sidebar nav > div + div:has(> p) {
+  border-top: 1px solid var(--border);
+  margin-top: var(--ds-space-md);
+  padding-top: var(--ds-space-xs);
+}
+.gardenia-owner .studio-table tbody tr { transition: background-color 120ms ease; }
+.gardenia-owner .workspace-search .ds-input { width: 100%; }
+.gardenia-owner .workspace-search { overscroll-behavior: contain; }
+.gardenia-owner .workspace-search :where(a, button):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.gardenia-owner .operations-connections[data-operations-view="registry"] > #intelligence-endpoint,
+.gardenia-owner .operations-connections[data-operations-view="adapter"] > section[aria-labelledby="runtime-registry-title"] { display: none; }
+.gardenia-owner .operations-brief :where(a, button):focus-visible { outline-color: var(--primary-foreground); }
+.gardenia-owner .operations-brief .ds-input:focus-visible { outline-color: var(--primary-foreground); }
+.gardenia-owner .operations-focus :where(a, button):focus-visible { outline-color: var(--primary-foreground); }
+.gardenia-owner .workspace-section-title { font-family: var(--font-label); font-weight: var(--font-weight-label); font-size: calc(var(--text-body) * 1.5); line-height: var(--text-heading--line-height); }
+.gardenia-owner #owner-content { container: owner-pane / inline-size; }
+.gardenia-owner .owner-mail-back { display: none; }
+.gardenia-owner #owner-content :where([id]) { scroll-margin-top: calc(var(--owner-toolbar-height, 5rem) + var(--ds-space-lg)); }
+/* Nesting a brief in a dashboard column must not trigger a desktop layout
+   just because the viewport is wide. Reserve its split for a roomy pane. */
+@container owner-pane (min-width: 1400px) {
+  .gardenia-owner .operations-brief { grid-template-columns: minmax(0, 1fr) auto; }
+  .gardenia-owner .operations-brief-actions {
+    min-width: calc(var(--ds-space-3xl) + var(--ds-space-2xl) * 2);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    border-top: 0;
+    border-left: 1px solid color-mix(in srgb, var(--primary-foreground) 20%, transparent);
+    padding: var(--ds-space-xl);
+  }
+}
+@container owner-pane (max-width: 1100px) {
+  .gardenia-owner .dashboard-brief-grid,
+  .gardenia-owner .dashboard-focus-grid,
+  .gardenia-owner .dashboard-operations-grid,
+  .gardenia-owner .dashboard-source-grid,
+  .gardenia-owner .workday-brief { grid-template-columns: minmax(0, 1fr); }
+  .gardenia-owner .workday-pipeline { border-left: 0; border-top: 1px solid var(--border); }
+}
+/* Correspondence responds to its usable pane, including the sidebar preference. */
+@container owner-pane (min-width: 1120px) {
+  .gardenia-owner .mobile-mail-workspace { grid-template-columns: minmax(0, .55fr) minmax(0, 1fr) minmax(0, 2fr); }
+  .gardenia-owner .mobile-mail-workspace > nav { flex-direction: column; flex-wrap: nowrap; border-right: 1px solid var(--border); border-bottom: 0; }
+}
+@container owner-pane (max-width: 1119px) {
+  .gardenia-owner .mobile-mail-workspace { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .gardenia-owner .mobile-mail-workspace[data-reading="true"] > nav,
+  .gardenia-owner .mobile-mail-workspace[data-reading="true"] > section[aria-label="Message list"],
+  .gardenia-owner .mobile-mail-workspace[data-reading="false"] > section[aria-label="Message and reply"] { display: none; }
+  .gardenia-owner .mobile-mail-workspace > nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .gardenia-owner .mobile-mail-workspace > nav > button { flex-shrink: 0; }
+  .gardenia-owner .mobile-mail-workspace > nav > p { display: none; }
+  .gardenia-owner .mobile-mail-workspace > section { border-right: 0; }
+  .gardenia-owner .owner-mail-back { display: flex; }
+}
+@container owner-pane (min-width: 900px) and (max-width: 1100px) {
+  .gardenia-owner .dashboard-context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1536px) {
+  .gardenia-owner .workspace-with-rail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24%); align-items: start; }
+  .gardenia-owner .workspace-rail { position: sticky; top: var(--owner-toolbar-height, 5rem); min-height: 0; max-height: calc(100dvh - var(--owner-toolbar-height, 5rem)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; border-left: 1px solid var(--border); }
+}
+@media (max-width: 767px) {
+  .gardenia-owner .workspace-dialog { max-width: calc(100vw - var(--ds-space-md)); }
+  .gardenia-owner .workspace-dialog > .grid { display: block; overflow-y: auto; }
+  .gardenia-owner .workspace-dialog aside ol { display: none; }
+  .gardenia-owner .workspace-dialog aside { padding: var(--ds-space-lg); }
+  .gardenia-owner .workspace-dialog aside > p { display: none; }
+}
+@media (min-width: 640px) {
+  .gardenia-owner .owner-workspace > footer { padding-inline: var(--ds-space-xl); }
+}
+@media (max-width: 1279px) {
+  .gardenia-owner #owner-sidebar { width: min(20rem, calc(100vw - var(--ds-space-2xl))); }
+  .gardenia-owner #owner-sidebar nav a { min-height: var(--ds-space-2xl); }
+  .gardenia-owner #owner-content :where(input, select, textarea, [id]) { scroll-margin-top: calc(var(--owner-toolbar-height, var(--ds-space-3xl)) + var(--ds-space-md)); }
+  .gardenia-owner[data-keyboard-open="true"] #owner-content :where(input, select, textarea, [id]) { scroll-margin-top: var(--ds-space-lg); }
+}
+@media (max-width: 639px) {
+  /* Keep navigation and guidance on the first row; make search discoverable,
+     full-width, and independent of long workspace names on the second. */
+  .gardenia-owner .owner-workspace .mobile-owner-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--ds-space-sm);
+    padding: var(--ds-space-sm) var(--ds-space-md);
+  }
+  .gardenia-owner .owner-search-trigger { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; }
+  .gardenia-owner .owner-header-actions { grid-column: 2; grid-row: 1; }
+  .gardenia-owner .owner-breadcrumb { grid-column: 1; grid-row: 1; }
+  .gardenia-owner dialog.workspace-dialog.workspace-search,
+  .gardenia-owner dialog.workspace-guidance-dialog[open] {
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+  }
+  .gardenia-owner .workspace-search > header { padding: var(--ds-space-sm) var(--ds-space-md); }
+  .gardenia-owner .workspace-search > header p { display: none; }
+  .gardenia-owner .workspace-search > :where(div, p) { padding-inline: var(--ds-space-md); }
+  .gardenia-owner .workspace-search #studio-search-results { max-height: none; }
+  .gardenia-owner .workspace-search #workspace-search-help { padding-block: var(--ds-space-sm); }
+  .gardenia-owner .workspace-guidance-dialog > header { padding: var(--ds-space-md); }
+  .gardenia-owner .workspace-guidance-body { padding: var(--ds-space-md); }
+}
+@media (max-width: 1023px) {
+  .gardenia-owner dialog.workspace-dialog.workspace-search[data-keyboard-open="true"] { position: fixed; top: 0; bottom: auto; margin-block: 0; }
+  .gardenia-owner .workspace-search[data-keyboard-open="true"] #workspace-search-help { display: none; }
+  .gardenia-owner .workspace-search[data-keyboard-open="true"] #studio-search-results { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-owner .studio-table tbody tr { transition: none; }
+}

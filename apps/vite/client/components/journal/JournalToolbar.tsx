@@ -1,0 +1,32 @@
+import { useState } from "react";
+import { useEditorState } from "@tiptap/react";
+import type { Editor } from "@tiptap/core";
+import { safeJournalLink } from "../../lib/journal-links";
+import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Quote, Redo2, Underline, Undo2 } from "lucide-react";
+
+export function JournalToolbar({ editor, onImage }: { editor: Editor | null; onImage: () => void }) {
+  const [linkOpen, setLinkOpen] = useState(false); const [url, setUrl] = useState(""); const [error, setError] = useState("");
+  const state = useEditorState({ editor, selector: ({ editor: current }) => current ? { bold: current.isActive("bold"), italic: current.isActive("italic"), underline: current.isActive("underline"), bullet: current.isActive("bulletList"), ordered: current.isActive("orderedList"), quote: current.isActive("blockquote"), link: current.isActive("link"), left: current.isActive({ textAlign: "left" }), center: current.isActive({ textAlign: "center" }), right: current.isActive({ textAlign: "right" }), block: current.isActive("heading", { level: 2 }) ? "h2" : current.isActive("heading", { level: 3 }) ? "h3" : "paragraph", undo: current.can().undo(), redo: current.can().redo() } : null });
+  if (!editor || !state) return null;
+  const applyLink = () => {
+    if (!url.trim()) { editor.chain().focus().extendMarkRange("link").unsetLink().run(); setLinkOpen(false); return; }
+    const href = safeJournalLink(url);
+    if (!href) { setError("Use https://, mailto:, tel:, a site path such as /rentals, or a #section link."); return; }
+    const applied = editor.chain().focus().extendMarkRange("link").setLink({ href, target: /^https?:/i.test(href) ? "_blank" : null }).run();
+    if (!applied) { setError("This link could not be applied. Select some story text and try again."); return; }
+    setLinkOpen(false); setError("");
+  };
+  return <div className="journal-toolbar sticky top-0 z-20 border-b border-border bg-background">
+    <div role="toolbar" aria-label="Story formatting" className="flex flex-wrap items-center gap-ds-xs px-ds-md py-ds-sm lg:px-ds-xl">
+      <button type="button" className="ds-button p-ds-sm" disabled={!state.undo} onClick={() => editor.chain().focus().undo().run()} aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><Undo2 size={17} /></button><button type="button" className="ds-button p-ds-sm" disabled={!state.redo} onClick={() => editor.chain().focus().redo().run()} aria-label="Redo"><Redo2 size={17} /></button>
+      <label className="mx-ds-sm"><span className="sr-only">Text style</span><select className="ds-input min-h-11" value={state.block} onChange={event => { if (event.target.value === "paragraph") editor.chain().focus().setParagraph().run(); else editor.chain().focus().setHeading({ level: event.target.value === "h2" ? 2 : 3 }).run(); }}><option value="paragraph">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select></label>
+      <button type="button" className="ds-button p-ds-sm" aria-pressed={state.bold} onClick={() => editor.chain().focus().toggleBold().run()} aria-label="Bold" title="Bold (Ctrl/⌘ B)"><Bold size={17} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()} aria-label="Italic" title="Italic (Ctrl/⌘ I)"><Italic size={17} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.underline} onClick={() => editor.chain().focus().toggleUnderline().run()} aria-label="Underline"><Underline size={17} /></button>
+      <span className="mx-ds-sm h-6 w-px bg-border" aria-hidden="true" />
+      <button type="button" className="ds-button p-ds-sm" aria-pressed={state.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()} aria-label="Bullet list"><List size={18} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()} aria-label="Numbered list"><ListOrdered size={18} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()} aria-label="Block quote"><Quote size={17} /></button>
+      <button type="button" className="ds-button p-ds-sm" aria-pressed={state.left} onClick={() => editor.chain().focus().setTextAlign("left").run()} aria-label="Align left"><AlignLeft size={17} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.center} onClick={() => editor.chain().focus().setTextAlign("center").run()} aria-label="Align center"><AlignCenter size={17} /></button><button type="button" className="ds-button p-ds-sm" aria-pressed={state.right} onClick={() => editor.chain().focus().setTextAlign("right").run()} aria-label="Align right"><AlignRight size={17} /></button>
+      <span className="mx-ds-sm h-6 w-px bg-border" aria-hidden="true" />
+      <button type="button" className="ds-button p-ds-sm" aria-pressed={state.link} aria-expanded={linkOpen} onClick={() => { setUrl(editor.getAttributes("link").href || ""); setLinkOpen(!linkOpen); setError(""); }} aria-label="Insert or edit link"><Link2 size={17} /></button><button type="button" className="ds-button p-ds-sm" onClick={onImage} aria-label="Insert image from media library"><ImagePlus size={18} /></button><button type="button" className="ds-button p-ds-sm" onClick={() => editor.chain().focus().setHorizontalRule().run()} aria-label="Insert divider"><Minus size={18} /></button>
+    </div>
+    {linkOpen && <form className="flex flex-wrap items-end gap-ds-sm border-t border-border p-ds-md" onSubmit={event => { event.preventDefault(); applyLink(); }}><label className="ds-field min-w-0 flex-1"><span className="ds-field-label">Link destination</span><input autoFocus className="ds-input w-full" value={url} onChange={event => setUrl(event.target.value)} placeholder="https://example.com" /></label><button className="ds-button ds-button-primary min-h-11" type="submit">Apply link</button><button className="ds-button ds-button-secondary min-h-11" type="button" onClick={() => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); setLinkOpen(false); }}>Remove link</button>{error && <p role="alert" className="type-caption w-full text-destructive">{error}</p>}</form>}
+  </div>;
+}

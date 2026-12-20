@@ -1,0 +1,95 @@
+/* Field geometry repair, not a new spacing scale. Keep this outside the
+   generated layers, like control-contrast.css: the rendered Explore date
+   field has no inset despite its layered ds-input recipe. This baseline
+   covers native fields, shared UI inputs and portalled public/Studio forms.
+   Restore the complete recipe border here as well: setting only its color
+   in route styles does not restore a missing border width or style.
+   Non-text controls and hidden upload inputs retain their own geometry. */
+:where(input, textarea, select, button[role="combobox"]):not(:where(
+  [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+  [type="file"], [type="hidden"], [type="button"], [type="submit"],
+  [type="reset"], [type="image"]
+)) {
+  box-sizing: border-box;
+  padding-inline: var(--ds-space-md);
+  border: 1px solid var(--input);
+}
+
+/* Keep the shared recipe's boundary outside the generated layers, without
+   overriding route-specific hover, focus or validation border colors. */
+.ds-input {
+  border-width: 1px;
+  border-style: solid;
+}
+
+/* Custom radios use appearance:none, so unlike native checkboxes they also
+   need an explicit boundary when the layered recipe is not controlling it. */
+.ds-radio input[type="radio"] {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--input);
+}
+.ds-radio input[type="radio"]:checked { border-color: var(--primary); }
+
+/* Cover standalone and portalled fields too, not just those still inside
+   the public/owner layout. Keep errors distinct during keyboard focus. */
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+:where(input, textarea, select, button[role="combobox"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"]:focus-visible {
+  outline-color: var(--destructive);
+}
+
+@media (forced-colors: active) {
+  :where(input, textarea, select, button[role="combobox"]):not(:where(
+    [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+    [type="file"], [type="hidden"], [type="button"], [type="submit"],
+    [type="reset"], [type="image"]
+  )) {
+    border-color: CanvasText;
+  }
+}
+
+/* A native select needs an inset for its value AND clearance for its arrow.
+   Multiple/list selects have no collapsed arrow to reserve space for. */
+:where(select:not([multiple]):not([size])) {
+  padding-inline-end: var(--ds-space-2xl);
+}
+
+/* These existing utilities mark embedded icons, clear buttons and authored
+   wider insets. Restate their values here so the unlayered baseline doesn't
+   flatten the larger clearances supplied by the layered utility rules. */
+:where(input, textarea, select).px-ds-lg,
+:where(input, textarea, select).p-ds-lg {
+  padding-inline: var(--ds-space-lg);
+}
+:where(input, textarea, select).px-ds-xl,
+:where(input, textarea, select).p-ds-xl {
+  padding-inline: var(--ds-space-xl);
+}
+:where(input, textarea, select).px-ds-2xl,
+:where(input, textarea, select).p-ds-2xl {
+  padding-inline: var(--ds-space-2xl);
+}
+:where(input, textarea, select).pl-ds-xl {
+  padding-inline-start: var(--ds-space-xl);
+}
+:where(input, textarea, select).pl-ds-2xl {
+  padding-inline-start: var(--ds-space-2xl);
+}
+:where(input, textarea, select).pr-ds-xl {
+  padding-inline-end: var(--ds-space-xl);
+}
+:where(input, textarea, select).pr-ds-2xl {
+  padding-inline-end: var(--ds-space-2xl);
+}
+
+/* Do not consume the value area of these narrow quantity steppers with the
+   repaired side insets. Their surrounding +/- targets remain unchanged. */
+.gardenia-site :is(#product-quantity, #quick-view-quantity) {
+  min-inline-size: calc(var(--ds-space-2xl) + var(--ds-space-xl));
+}

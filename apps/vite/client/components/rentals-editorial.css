@@ -1,0 +1,252 @@
+/* Rentals-only composition. Route specificity makes these declarations the
+   owner of layout over the older shared public/mobile rules. All surfaces,
+   typography and rhythm continue to use the applied Gardenia tokens. */
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-editorial {
+  min-block-size: 0;
+  overflow-wrap: break-word;
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-editorial .editorial-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+/* Task-first: the photo determines this opening, never the editor's height.
+   One layer owns vertical padding, avoiding a double-height hero. */
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage {
+  min-block-size: 0;
+  padding-block: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-layout {
+  min-block-size: 0;
+  padding-block: var(--ds-space-2xl);
+  column-gap: 4%;
+  row-gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage .public-hero-title {
+  font-size: clamp(var(--text-heading), calc(200% + 3.7vw), var(--text-display));
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-main { aspect-ratio: 16 / 10; }
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rental-collection-shell {
+  padding-block: var(--ds-space-2xl) var(--ds-space-3xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] :is(#rental-process, #rental-questions) > .editorial-shell {
+  padding-block: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+
+/* Keep the date, its explanation and the optional details in a readable order. */
+#gardenia-top .rentals-editorial .rental-event-summary { grid-template-columns: minmax(0, 1fr); }
+.rentals-editorial .rental-event-date { grid-area: date; }
+.rentals-editorial .rental-event-hint { grid-area: hint; }
+.rentals-editorial .rental-event-toggle { grid-area: toggle; }
+#gardenia-top .rentals-editorial .rental-event-summary { grid-template-areas: "date" "hint" "toggle"; }
+#gardenia-top .rentals-editorial .rental-event-editor { grid-template-columns: minmax(0, 1fr); }
+
+/* Named containers use the actual results/card width, not the device width. */
+.rentals-editorial #collection-results { container: rental-results / inline-size; }
+.rentals-editorial .rental-product { container: rental-piece / inline-size; }
+@container rental-results (min-width: 34rem) {
+  .rentals-editorial .rental-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container rental-results (min-width: 52rem) {
+  .rentals-editorial .rental-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container rental-piece (max-width: 22rem) {
+  .rentals-editorial .rental-card-actions { grid-template-columns: minmax(0, 1fr); }
+  .rentals-editorial .rental-quantity-control { justify-content: space-between; }
+}
+#gardenia-top .rentals-editorial .rental-product .public-card-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+  line-height: var(--text-heading--line-height);
+}
+#gardenia-top .rentals-editorial .rental-card-badge {
+  max-inline-size: calc(100% - var(--ds-space-2xl) - var(--ds-space-2xl));
+}
+/* The catalog deliberately opts out of photo parallax in JSX: interactive
+   quantities, selected badges and actions stay still while browsing. */
+#gardenia-top .rentals-editorial .rental-product-photo > a:focus-visible {
+  outline-offset: calc(var(--ds-space-xs) * -1);
+}
+#gardenia-top .rentals-editorial .rental-quantity-control:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+#gardenia-top .rentals-editorial .rental-quantity-control[data-invalid="true"] {
+  border-color: var(--destructive);
+  outline-color: var(--destructive);
+}
+#gardenia-top .rentals-editorial .rental-card-actions .ds-button { padding-inline: var(--ds-space-sm); }
+#gardenia-top .rentals-editorial .mobile-rental-sort {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ds-space-sm);
+}
+#gardenia-top .rentals-editorial .rental-search-input,
+#gardenia-top .rentals-editorial #rental-sort { border-color: var(--input); }
+.rentals-editorial .rental-search-input::-webkit-search-cancel-button { display: none; }
+.rentals-editorial summary::-webkit-details-marker { display: none; }
+#gardenia-top .rentals-editorial summary:hover { text-decoration: underline; text-underline-offset: var(--ds-space-xs); }
+#gardenia-top .rentals-editorial :is(input, select, summary, button, a, [tabindex]):focus-visible,
+.rental-quick-view :is(input, button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+#gardenia-top .rentals-editorial input[aria-invalid="true"],
+.rental-quick-view input[aria-invalid="true"] { border-color: var(--destructive); }
+#gardenia-top .rentals-editorial input[aria-invalid="true"]:focus-visible,
+.rental-quick-view input[aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
+.rentals-editorial .rental-product input[type="number"],
+.rental-quick-view input[type="number"] { appearance: textfield; }
+.rentals-editorial .rental-product input[type="number"]::-webkit-inner-spin-button,
+.rentals-editorial .rental-product input[type="number"]::-webkit-outer-spin-button,
+.rental-quick-view input[type="number"]::-webkit-inner-spin-button,
+.rental-quick-view input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Measure the real dock, including wrapped actions and enlarged text. */
+#gardenia-top.gardenia-site[data-public-path="/rentals"][data-quote-dock="true"] {
+  padding-bottom: calc(var(--rental-quote-dock-height, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"] .rental-quote-dock {
+  padding-bottom: max(var(--ds-space-sm), env(safe-area-inset-bottom));
+}
+#gardenia-top.gardenia-site[data-public-path="/rentals"][data-quote-dock="true"] #page-content :is(a, button, input, select, summary, [tabindex]) {
+  scroll-margin-block-end: calc(var(--rental-quote-dock-height, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+#gardenia-top .rentals-editorial #collection-results {
+  scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+}
+.rentals-editorial .rental-selection-list {
+  max-height: calc(var(--ds-space-3xl) * 2);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rental-quick-view {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(90%, var(--container-6xl));
+  max-width: none;
+  height: max-content;
+  max-height: calc(100dvh - var(--ds-space-2xl));
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rental-quick-view::backdrop { background: color-mix(in srgb, var(--primary) 65%, transparent); }
+#gardenia-top.gardenia-site[data-public-path="/rentals"] #page-content dialog :is(a, button, input, select, summary, [tabindex]) {
+  scroll-margin-block: var(--ds-space-md);
+}
+
+@media (min-width: 640px) {
+  #gardenia-top .rentals-editorial .rental-event-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "date toggle" "hint hint";
+  }
+  #gardenia-top .rentals-editorial .rental-event-toggle { align-self: end; }
+  #gardenia-top .rentals-editorial .rental-event-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #gardenia-top .rentals-editorial .rental-event-editor > .ds-button { grid-column: 1 / -1; justify-self: end; }
+}
+@media (min-width: 1024px) {
+  #gardenia-top .rentals-editorial .rental-browse-layout {
+    grid-template-columns: minmax(0, 19%) minmax(0, 1fr);
+    column-gap: var(--ds-space-2xl);
+  }
+  #gardenia-top .rentals-editorial .rental-browse-layout[data-empty="true"] { grid-template-columns: minmax(0, 1fr); }
+  #gardenia-top .rentals-editorial .rental-event-summary {
+    grid-template-columns: minmax(0, 25%) minmax(0, 1fr) auto;
+    grid-template-areas: "date hint toggle";
+  }
+  #gardenia-top .rentals-editorial .rental-event-editor { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+  #gardenia-top .rentals-editorial .rental-event-editor > .ds-button { grid-column: auto; }
+  #gardenia-top .rentals-editorial #rental-filters {
+    padding-right: var(--ds-space-lg);
+    padding-bottom: var(--ds-space-sm);
+    border-right: 1px solid var(--border);
+    top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+    max-height: calc(100dvh - var(--public-header-offset, 0px) - var(--rental-quote-dock-height, 0px) - var(--ds-space-2xl));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}
+@media (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-main { aspect-ratio: 16 / 9; }
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rental-collection-shell { padding-bottom: var(--ds-space-2xl); }
+  #gardenia-top .rentals-editorial #rental-filters {
+    width: min(100%, var(--container-md));
+    margin-inline: auto 0;
+  }
+  #gardenia-top .rentals-editorial .mobile-rental-toolbar {
+    position: sticky;
+    top: var(--public-header-offset, 0px);
+    z-index: 20;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: var(--ds-space-md);
+    padding-block: var(--ds-space-md);
+    scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-md));
+  }
+  #gardenia-top .rentals-editorial .mobile-rental-search { grid-column: 1 / -1; }
+  #gardenia-top .rentals-editorial .mobile-rental-sort > div { min-width: 0; width: 100%; }
+  #gardenia-top .rentals-editorial .mobile-rental-sort select { width: 100%; }
+  #gardenia-top .rentals-editorial .rental-filter-footer {
+    position: sticky;
+    bottom: calc(var(--ds-space-md) * -1);
+    z-index: 10;
+    margin-inline: calc(var(--ds-space-md) * -1);
+    padding: var(--ds-space-md);
+    padding-bottom: max(var(--ds-space-md), env(safe-area-inset-bottom));
+    background: var(--background);
+  }
+  #gardenia-top .rentals-editorial #collection-results,
+  #gardenia-top .rentals-editorial #collection-results :is(a, button, input, select, summary) {
+    scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--mobile-rental-toolbar-height, 0px) + var(--ds-space-lg));
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-main { aspect-ratio: 4 / 5; }
+}
+@media (max-width: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-layout { padding-block: var(--ds-space-xl); row-gap: var(--ds-space-lg); }
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rentals-stage-main { aspect-ratio: 4 / 3; }
+  #gardenia-top.gardenia-site[data-public-path="/rentals"] .rental-collection-shell { padding-block: var(--ds-space-xl) var(--ds-space-2xl); }
+  #gardenia-top .rentals-editorial .rental-event-preferences { padding: var(--ds-space-md); }
+  #gardenia-top .rentals-editorial .rental-product .public-card-title { font-size: calc(var(--text-heading) * 7 / 12); }
+  #gardenia-top .rentals-editorial #rental-filters { width: 100%; }
+  #gardenia-top .rentals-editorial :is(.rental-personal-inquiry, #rental-search-editor) .ds-button { width: 100%; }
+  #gardenia-top .rentals-editorial .rental-browse-layout { padding-top: var(--ds-space-lg); }
+  #gardenia-top .rentals-editorial .rental-catalog { row-gap: var(--ds-space-2xl); }
+  /* Keep the results in view rather than sandwiching them between two
+     sticky control rows and the quote dock at 375px / enlarged text. */
+  #gardenia-top .rentals-editorial .mobile-rental-toolbar { position: static; }
+  #gardenia-top .rentals-editorial #collection-results,
+  #gardenia-top .rentals-editorial #collection-results :is(a, button, input, select, summary) {
+    scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+  }
+  .rental-quick-view { width: calc(100% - var(--ds-space-md)); max-height: calc(100dvh - var(--ds-space-md)); }
+  .rental-quick-view .modal-actions > .ds-button { flex-basis: 100%; }
+}
+/* At 320px / enlarged text, do not squeeze the filter and sort labels. */
+@media (max-width: 359px) {
+  #gardenia-top .rentals-editorial .mobile-rental-toolbar { grid-template-columns: minmax(0, 1fr); }
+  #gardenia-top .rentals-editorial .mobile-rental-search { grid-column: auto; }
+}
+@media (max-height: 600px) {
+  #gardenia-top .rentals-editorial .mobile-rental-toolbar { position: static; }
+  #gardenia-top .rentals-editorial #rental-filters:not(:modal) { position: static; max-height: none; }
+  #gardenia-top .rentals-editorial #collection-results,
+  #gardenia-top .rentals-editorial #collection-results :is(a, button, input, select, summary) { scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg)); }
+}
+#gardenia-top.gardenia-site[data-keyboard-open="true"] .rentals-editorial .mobile-rental-toolbar { position: static; }
+#gardenia-top.gardenia-site[data-keyboard-open="true"] .rentals-editorial #collection-results,
+#gardenia-top.gardenia-site[data-keyboard-open="true"] .rentals-editorial #collection-results :is(a, button, input, select, summary) { scroll-margin-top: var(--ds-space-lg); }
+@media (forced-colors: active) {
+  #gardenia-top .rentals-editorial input[aria-invalid="true"],
+  #gardenia-top .rentals-editorial .rental-quantity-control[data-invalid="true"] { border-color: Mark; }
+  #gardenia-top .rentals-editorial :is(input, select, summary, button, a, [tabindex]):focus-visible { outline-color: Highlight; }
+}

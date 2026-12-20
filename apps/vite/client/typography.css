@@ -1,0 +1,11 @@
+/* Paragraphs share the body font while retaining their individual type sizes,
+   weights, spacing, and colors, including caption- and label-styled paragraphs. */
+p {
+  font-family: var(--font-body);
+  text-wrap: pretty;
+}
+
+/* Balance short editorial titles without clipping copy or changing type tokens. */
+:where(.gardenia-site, .gardenia-owner) :where(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}

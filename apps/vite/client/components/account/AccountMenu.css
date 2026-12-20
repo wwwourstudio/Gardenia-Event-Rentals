@@ -1,0 +1,13 @@
+.account-menu .account-menu-popover {
+  left: auto;
+  right: 0;
+  width: min(22rem, calc(100vw - var(--ds-space-xl)));
+  max-height: calc(var(--dialog-viewport-height, 100dvh) - var(--ds-space-2xl));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gardenia-site .account-menu-popover :is(a, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.account-menu-popover .ds-button { white-space: normal; }

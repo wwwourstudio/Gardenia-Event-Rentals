@@ -1,0 +1,197 @@
+/* Form state system — public pages, Studio and portalled dialogs.
+   Loaded after field-spacing.css so these interaction states win over the
+   geometry baseline without redefining any design token. Every state uses
+   more than color alone: borders thicken, outlines appear, cursors change
+   and error messages carry an icon. */
+
+:where(input, textarea, select, button[role="combobox"]):not(:where(
+  [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+  [type="file"], [type="hidden"], [type="button"], [type="submit"],
+  [type="reset"], [type="image"]
+)) {
+  min-block-size: calc(var(--ds-space-2xl) - var(--ds-space-xs));
+  border-radius: var(--radius-sm, 0.125rem);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+textarea { min-block-size: calc(var(--ds-space-2xl) * 2); line-height: 1.6; }
+
+/* Placeholder: readable but clearly secondary (4.5:1 via muted-foreground). */
+:where(input, textarea)::placeholder { color: var(--muted-foreground); opacity: 1; }
+
+/* Hover — only when the control can actually be used. */
+:where(input, textarea, select, button[role="combobox"]):not(:disabled):not([readonly]):not([aria-invalid="true"]):hover {
+  border-color: var(--foreground);
+}
+
+/* Focus — a crisp inner ring plus the 2px offset outline from field-spacing. */
+:where(input, textarea, select, button[role="combobox"]):not(:where([type="checkbox"], [type="radio"], [type="range"], [type="file"])):focus-visible,
+:where(input, textarea, select):not(:where([type="checkbox"], [type="radio"], [type="range"], [type="file"])):focus {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Error — thicker destructive boundary that persists through hover/focus. */
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"],
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"]:hover {
+  border-color: var(--destructive);
+  box-shadow: inset 0 0 0 1px var(--destructive);
+}
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"]:focus,
+:where(input, textarea, select, button[role="combobox"])[aria-invalid="true"]:focus-visible {
+  border-color: var(--destructive);
+  box-shadow: inset 0 0 0 1px var(--destructive);
+  outline-color: var(--destructive);
+}
+
+/* Disabled / read-only — muted fill, dashed edge, no hover change. */
+:where(input, textarea, select, button[role="combobox"]):disabled,
+fieldset:disabled :where(input, textarea, select) {
+  cursor: not-allowed;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  border-style: dashed;
+  border-color: var(--input);
+  box-shadow: none;
+  opacity: 1;
+}
+:where(input, textarea)[readonly] {
+  background-color: var(--muted);
+  cursor: default;
+}
+
+/* Checkboxes and radios: real 44px targets come from their labels; keep the
+   control itself visible, focusable and consistently colored. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+:where(input[type="checkbox"], input[type="radio"])[aria-invalid="true"] {
+  outline: 2px solid var(--destructive);
+  outline-offset: 2px;
+}
+:where(input[type="checkbox"], input[type="radio"]):disabled { cursor: not-allowed; }
+label:has(> input:disabled) { cursor: not-allowed; color: var(--muted-foreground); }
+
+/* Choice tiles (labels wrapping a checkbox/radio with a border). */
+label[class*="border-input"]:has(> input:where([type="checkbox"], [type="radio"])) {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+label[class*="border-input"]:has(> input:where([type="checkbox"], [type="radio"]):not(:disabled)):hover {
+  border-color: var(--foreground);
+}
+label[class*="border-input"]:has(> input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+label[class*="border-input"]:has(> input:focus-visible) > input { outline: none; }
+
+/* Labels and validation copy. */
+.ds-field { min-inline-size: 0; }
+.ds-field-label { color: var(--foreground); overflow-wrap: anywhere; }
+.ds-field:has(:where(input, textarea, select)[aria-invalid="true"]) > .ds-field-label { color: var(--destructive); }
+
+.ds-field > p.text-destructive,
+.ds-field p[id$="-error"],
+fieldset > p[id$="-error"],
+.form-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-xs);
+  font-weight: 700;
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+.ds-field > p.text-destructive::before,
+.ds-field p[id$="-error"]::before,
+fieldset > p[id$="-error"]::before,
+.form-field-error::before {
+  content: "";
+  flex: 0 0 auto;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-block-start: 0.2em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Validation summaries scroll into view clear of the sticky header. */
+[role="alert"][tabindex="-1"], :where(input, textarea, select)[id] {
+  scroll-margin-top: calc(var(--public-header-offset, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+[role="alert"][tabindex="-1"]:focus-visible { outline: 2px solid var(--destructive); outline-offset: 2px; }
+
+/* Public form fields keep the 44px target; only compact Studio table and grid
+   cells drop to 36px so dense rows (52–56px) don't balloon. */
+.gardenia-owner :is(td, th, [role="gridcell"], .studio-table) :where(input, select, button[role="combobox"]):not(:where(
+  [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+  [type="file"], [type="hidden"], [type="button"], [type="submit"],
+  [type="reset"], [type="image"]
+)) {
+  min-block-size: calc(var(--ds-space-xl) + var(--ds-space-xs));
+  padding-block: var(--ds-space-xs);
+  padding-inline: var(--ds-space-sm);
+}
+.gardenia-owner :is(td, th, [role="gridcell"]) select:not([multiple]):not([size]) {
+  padding-inline-end: var(--ds-space-xl);
+}
+
+/* Studio tablet (640–1023px): drawers and dialogs get narrower than their
+   desktop grids assume. Reduce 3+ column field grids to two, let inline
+   field/unit/button rows wrap, and keep tables scrolling locally. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  body dialog:modal :where(form, [data-modal-body]) .grid:has(> .ds-field):is([class*="grid-cols-3"], [class*="grid-cols-4"], [class*="grid-cols-5"], [class*="grid-cols-6"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body dialog:modal .grid > .ds-field[class*="col-span-"] { grid-column: 1 / -1; }
+  body dialog:modal :where(.ds-field, .grid > *) { min-inline-size: 0; }
+  body dialog:modal :where(input, select, textarea) { max-inline-size: 100%; }
+  body dialog:modal :is(footer, .modal-actions) { flex-wrap: wrap; gap: var(--ds-space-sm); }
+  body dialog:modal :is(footer, .modal-actions) > .ds-button { flex: 1 1 auto; }
+  .gardenia-owner :where(.ds-field .flex, form .flex):has(> :where(input, select) + :where(input, select, .ds-button, span)) { flex-wrap: wrap; }
+  .gardenia-owner :where(.ds-field .flex, form .flex) > :where(input, select) { flex: 1 1 8rem; min-inline-size: 0; }
+  .gardenia-owner :where(div:has(> table)) { overflow-x: auto; max-inline-size: 100%; }
+  .gardenia-owner :is(td, th) :where(input:not([type="checkbox"]):not([type="radio"]), select) { inline-size: 100%; min-inline-size: 5rem; max-inline-size: 12rem; }
+}
+
+/* Tablet + mobile: stack before crowding, keep actions reachable. */
+@media (max-width: 767px) {
+  form :where(.grid):has(> .ds-field) { grid-template-columns: minmax(0, 1fr); }
+  form :where(.grid) > .ds-field { grid-column: 1 / -1; }
+  form :where(.flex):has(> .ds-field) { flex-wrap: wrap; }
+  form .flex > .ds-field { flex: 1 1 100%; min-inline-size: 0; }
+  .ds-field-label { white-space: normal; }
+  /* Action rows in public and Studio forms wrap instead of squeezing labels. */
+  form :where(.flex):has(> .ds-button) { flex-wrap: wrap; }
+  form .flex > .ds-button { flex: 1 1 auto; min-inline-size: min(100%, 10rem); }
+  /* Inline field + button pairs (search/apply) stack cleanly. */
+  .ds-field :where(.flex):has(> input + .ds-button) { flex-wrap: wrap; }
+  .ds-field .flex > input { flex: 1 1 12rem; min-inline-size: 0; }
+}
+@media (max-width: 639px) {
+  /* 16px prevents iOS zoom-on-focus and keeps values legible. */
+  :where(input, textarea, select):not(:where([type="checkbox"], [type="radio"], [type="range"], [type="file"])) {
+    font-size: max(1rem, 16px);
+    max-inline-size: 100%;
+  }
+  .ds-field > :where(input, textarea, select) { inline-size: 100%; }
+  form fieldset { min-inline-size: 0; }
+  form :where(label) { overflow-wrap: anywhere; }
+  .ds-field > p[id$="-error"], fieldset > p[id$="-error"] { font-size: var(--text-caption, 0.875rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(input, textarea, select, label) { transition: none; }
+}
+
+@media (forced-colors: active) {
+  :where(input, textarea, select)[aria-invalid="true"] { border-color: Mark; outline-color: Mark; }
+  :where(input, textarea, select):disabled { border-color: GrayText; color: GrayText; }
+  :where(input, textarea, select):focus-visible { outline-color: Highlight; }
+}

@@ -1,0 +1,30 @@
+/* Scoped JEPA geometry. Color, type, rhythm, and controls use Gardenia tokens. */
+.jepa-review-layout { container: jepa-review / inline-size; }
+.jepa-review-columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+@container jepa-review (min-width: 1100px) {
+  .jepa-review-columns { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+.jepa-diagnostics, .jepa-review-queue { overflow-wrap: anywhere; }
+.jepa-review-queue { container: jepa-staff / inline-size; }
+.jepa-queue-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.jepa-queue-back { display: inline-flex; }
+@container jepa-staff (min-width: 1100px) {
+  .jepa-queue-split { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .jepa-queue-back { display: none; }
+}
+@container jepa-staff (max-width: 1099px) {
+  .jepa-queue-split[data-inspecting="true"] > .jepa-queue-inbox { display: none; }
+}
+.jepa-diagnostics { container: jepa-diagnostics / inline-size; }
+.jepa-diagnostics-pair { display: grid; grid-template-columns: minmax(0, 1fr); }
+@container jepa-diagnostics (min-width: 1100px) {
+  .jepa-diagnostics-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.jepa-timeline-event { overflow-wrap: anywhere; }
+.jepa-queue-split[data-empty="true"] { grid-template-columns: minmax(0, 1fr); }
+.jepa-explanation { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .jepa-preference-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jepa-preference-actions > :last-child { grid-column: 1 / -1; }
+  .jepa-preference-actions > button { min-width: 0; width: 100%; white-space: normal; }
+}

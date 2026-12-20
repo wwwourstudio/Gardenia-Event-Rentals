@@ -1,0 +1,115 @@
+/* About-only composition. Higher route specificity owns geometry above the
+   legacy public/mobile rules; Gardenia's compiled design tokens are unchanged. */
+.about-editorial { overflow-wrap: break-word; }
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial {
+  /* Let content, rather than a full-page preview's viewport height, set the
+     footer position. Normal desktop viewports still receive a full stage. */
+  min-block-size: min(100svh, calc(var(--ds-space-3xl) * 7));
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .editorial-shell {
+  width: var(--public-shell-width);
+  max-width: var(--public-shell-max);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero {
+  display: grid;
+  align-content: center;
+  /* Keep the airy desktop opening without stretching to a tall editor canvas.
+     This is a minimum only: text and zoom can always grow the section. */
+  min-block-size: min(calc(100svh - var(--public-header-offset, 0px)), calc(var(--ds-space-3xl) * 7));
+  padding-block: clamp(var(--ds-space-2xl), 5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-layout {
+  column-gap: 4%;
+  row-gap: var(--ds-space-xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-portrait {
+  width: 100%;
+  max-width: none;
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-bouquet-note {
+  grid-template-columns: minmax(0, 25%) minmax(0, 1fr);
+  width: 100%;
+  max-width: var(--container-lg);
+  align-self: end;
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-section {
+  padding-block: clamp(var(--ds-space-2xl), 6.5vw, var(--ds-space-3xl));
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial :is(.about-section, .about-jump-nav) {
+  scroll-margin-top: calc(var(--public-header-offset, 0px) + var(--ds-space-lg));
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .public-card-title {
+  font-size: calc(var(--text-heading) * 2 / 3);
+  line-height: var(--text-heading--line-height);
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-detail-list {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: var(--container-2xl);
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-jump-nav a {
+  min-height: var(--ds-space-2xl);
+  padding-block: var(--ds-space-md);
+}
+.about-editorial img { display: block; }
+.about-editorial :is(h1, h2, h3) { text-wrap: balance; }
+.about-editorial summary::-webkit-details-marker { display: none; }
+.about-editorial summary:hover { text-decoration: underline; text-underline-offset: var(--ds-space-xs); }
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial :is(a, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-section:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: calc(-1 * var(--ds-space-xs));
+}
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial #studio-story:focus-visible,
+#gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial #studio-story a:focus-visible {
+  outline-color: var(--primary-foreground);
+}
+
+@media (min-width: 1024px) {
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-layout {
+    row-gap: var(--ds-space-2xl);
+  }
+}
+@media (max-width: 1023px) {
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero {
+    min-block-size: 0;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-layout {
+    column-gap: var(--ds-space-xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-copy {
+    align-self: center;
+  }
+}
+@media (max-width: 767px) {
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero {
+    padding-block: var(--ds-space-xl) var(--ds-space-2xl);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-hero-portrait {
+    width: 100%;
+    max-width: var(--container-lg);
+    justify-self: center;
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-jump-nav a {
+    padding-block: var(--ds-space-sm);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-jump-nav a:nth-child(-n+2) {
+    border-bottom: 1px solid var(--border);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .about-portfolio-grid {
+    row-gap: var(--ds-space-2xl);
+  }
+}
+@media (max-width: 639px) {
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .public-hero-actions {
+    margin-top: var(--ds-space-lg);
+    row-gap: var(--ds-space-sm);
+  }
+  #gardenia-top.gardenia-site[data-public-path="/about"] .about-editorial .public-card-title {
+    font-size: calc(var(--text-heading) * 7 / 12);
+  }
+}

@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.next
+.turbo
+.vite
+**/.vite
+.pnpm-store
+bun.lock
+bun.lockb
+.env
+.env.*
+!.env.example

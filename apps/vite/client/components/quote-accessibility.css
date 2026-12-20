@@ -1,0 +1,50 @@
+/* Public-header behavior and quote-only accessibility. Design tokens stay intact. */
+.gardenia-site { --public-header-offset: var(--mobile-header-height, var(--ds-space-3xl)); }
+.gardenia-site > .scroll-aware-header {
+  position: sticky;
+  top: 0;
+  transition: top 220ms ease, border-color 220ms ease;
+}
+.gardenia-site > .scroll-aware-header[data-scroll-hidden="true"]:not(:has(:focus-visible)) {
+  top: calc(-1 * var(--mobile-header-height, var(--ds-space-3xl)));
+}
+.gardenia-site:has(> .scroll-aware-header[data-scroll-hidden="true"]:not(:has(:focus-visible))) {
+  --public-header-offset: 0px;
+}
+.gardenia-site :where(#page-content [id]) {
+  scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--ds-space-lg));
+}
+.gardenia-site :is(.rental-quote-flow, .rental-checkout-flow, #quote-request, #product-booking, .rental-bag, .rental-catalog, .rental-request-preview) :is(input, select, textarea, summary, [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-site :is(.rental-quote-flow, .rental-checkout-flow, #quote-request, #product-booking) label:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--ds-space-xs);
+}
+.gardenia-site :is(.rental-quote-flow, .rental-checkout-flow, #quote-request) input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--destructive);
+}
+.gardenia-site .rental-catalog input[type="number"] { appearance: textfield; }
+.gardenia-site .rental-catalog input[type="number"]::-webkit-inner-spin-button,
+.gardenia-site .rental-catalog input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+@media (max-width: 1023px) {
+  /* Keep the drawer comfortably narrow on tablets, full-width on phones.
+     Own the old unlayered max-width rule rather than fighting a utility. */
+  .gardenia-site .mobile-site-navigation {
+    max-width: min(100%, var(--container-sm));
+    overscroll-behavior: contain;
+  }
+  .gardenia-site .mobile-rental-toolbar { top: var(--public-header-offset); transition: top 220ms ease; }
+  .gardenia-site #page-content #collection-results {
+    scroll-margin-top: calc(var(--mobile-header-height, var(--ds-space-3xl)) + var(--mobile-rental-toolbar-height, var(--ds-space-3xl)) + var(--ds-space-lg));
+  }
+  .gardenia-site[data-keyboard-open="true"] > .scroll-aware-header { position: relative; top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gardenia-site > .scroll-aware-header,
+  .gardenia-site .mobile-rental-toolbar { transition: none; }
+}
+@media (forced-colors: active) {
+  .gardenia-site :is(.rental-catalog, .rental-quote-flow, .rental-checkout-flow, #quote-request) :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid Highlight; }
+}
