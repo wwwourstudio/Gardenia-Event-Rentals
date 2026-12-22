@@ -5,6 +5,7 @@ import { minimumFreeInRange, validInventoryDate } from "../lib/bulk-inventory";
 import { useDashboardForm } from "../lib/use-dashboard-form";
 import { DashboardFieldError, DashboardFormFeedback } from "./dashboard/DashboardFormFeedback";
 import { useUnsavedWork } from "../lib/use-unsaved-work";
+import { confirmAction } from "./ConfirmDialog";
 
 export function InventoryHoldForm({ productId, selected, onSaved }: { productId?: string; selected: string; onSaved: (date: string) => void }) {
   const { products, orders, blocks, setBlocks } = useRentals();
@@ -24,8 +25,8 @@ export function InventoryHoldForm({ productId, selected, onSaved }: { productId?
     setStart(selected); setEnd(selected);
     setBaseline(JSON.stringify({ product, start: selected, end: selected, quantity, reason }));
   }, [selected]);
-  const resetDraft = () => {
-    if (feedback.pending || dirty && !window.confirm("Discard this unsaved hold and start again on the selected calendar day?")) return;
+  const resetDraft = async () => {
+    if (feedback.pending || (dirty && !(await confirmAction({ title: "Discard hold draft?", message: "Discard this unsaved hold and start again on the selected calendar day?", confirmLabel: "Discard draft", cancelLabel: "Keep editing", destructive: true })))) return;
     const nextProduct = productId ?? products[0]?.id ?? "";
     setProduct(nextProduct); setStart(selected); setEnd(selected); setQuantity("1"); setReason(""); feedback.reset();
     setBaseline(JSON.stringify({ product: nextProduct, start: selected, end: selected, quantity: "1", reason: "" }));
@@ -74,7 +75,7 @@ export function InventoryHoldForm({ productId, selected, onSaved }: { productId?
         <div className="ds-field"><label htmlFor={`${id}-reason`} className="ds-field-label">Reason</label><input id={`${id}-reason`} required value={reason} maxLength={150} onChange={event => setReason(event.target.value)} {...feedback.field(`${id}-reason`)} placeholder="e.g. Repair & refinishing" className="ds-input min-h-12" /><DashboardFieldError id={`${id}-reason`} errors={feedback.errors} /></div>
       </fieldset>
       {!products.length && <p className="type-body text-muted-foreground">Add a rental product before creating an inventory hold.</p>}
-      <div className="flex flex-wrap gap-ds-sm"><button type="submit" disabled={feedback.pending || !products.length || !!productId && !item} className="ds-button ds-button-primary min-h-12 gap-ds-sm"><LockKeyhole size={16} aria-hidden="true" /><span>{feedback.pending ? "Saving hold…" : "Save inventory hold"}</span></button><button type="button" disabled={feedback.pending || !dirty} onClick={resetDraft} className="ds-button ds-button-secondary min-h-12">Reset hold draft</button></div>
+      <div className="flex flex-wrap gap-ds-sm"><button type="submit" disabled={feedback.pending || !products.length || !!productId && !item} className="ds-button ds-button-primary min-h-12 gap-ds-sm"><LockKeyhole size={16} aria-hidden="true" /><span>{feedback.pending ? "Saving hold…" : "Save inventory hold"}</span></button><button type="button" disabled={feedback.pending || !dirty} onClick={() => { void resetDraft(); }} className="ds-button ds-button-secondary min-h-12">Reset hold draft</button></div>
     </form>
   </section>;
 }

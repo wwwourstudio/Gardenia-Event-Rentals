@@ -4,8 +4,7 @@ import { useGallery, type GalleryEntry } from "./gallery-store";
 import { useJournal } from "./journal-store";
 import { useBrowserJepa } from "./browser-jepa";
 import { imageIdentity, organizeGalleryUpload, writeGalleryStories } from "./gallery-automation";
-import { photoNeedsDetails, preparePhotoDetails, uniquePhotoTitle } from "./gallery-photo-metadata";
-import { resetGalleryCaptioner } from "./gallery-caption";
+import { photoNeedsDetails, uniquePhotoTitle } from "./gallery-photo-metadata";
 
 function useAutomationState() {
   const gallery = useGallery();
@@ -50,6 +49,10 @@ function useAutomationState() {
     try {
       const identities = new Set(gallery.entries.map(photo => imageIdentity(photo.image)));
       const prepared: GalleryEntry[] = [];
+      const [{ resetGalleryCaptioner }, { preparePhotoDetails }] = await Promise.all([
+        import("./gallery-caption"),
+        import("./gallery-photo-metadata"),
+      ]);
       resetGalleryCaptioner();
       for (let index = 0; index < photos.length; index++) {
         const photo = photos[index];
@@ -79,7 +82,12 @@ function useAutomationState() {
     if (inFlight.current || gallery.loading || gallery.saving || gallery.error) return;
     const candidates = gallery.entries.filter(photo => (!galleryId || photo.galleryId === galleryId) && photoNeedsDetails(photo));
     if (!candidates.length) { setDetailsNotice("All photographs already have titles, captions and image descriptions."); return; }
-    inFlight.current = true; stopRequested.current = false; setMetadataRunning(true); setRepairing(true); setDetailsNotice(""); setError(""); resetGalleryCaptioner();
+    inFlight.current = true; stopRequested.current = false; setMetadataRunning(true); setRepairing(true); setDetailsNotice(""); setError("");
+    const [{ resetGalleryCaptioner }, { preparePhotoDetails }] = await Promise.all([
+      import("./gallery-caption"),
+      import("./gallery-photo-metadata"),
+    ]);
+    resetGalleryCaptioner();
     let saved = 0; let fallback = 0; let skipped = 0;
     try {
       for (let index = 0; index < candidates.length && !stopRequested.current; index++) {

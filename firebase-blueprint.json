@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "Private studio client contact and planning record stored under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "username": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "venue": { "type": "string", "maxLength": 500 },
+        "eventDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 10000 },
+        "stage": { "type": "string", "enum": ["Inquiry", "Planning", "Booked", "Past event"] },
+        "created": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "username", "email", "phone", "venue", "eventDate", "notes", "stage", "created"]
+    },
+    "Message": {
+      "title": "StudioMessage",
+      "description": "Studio correspondence record or draft stored under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "name": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "date": { "type": "string", "maxLength": 64 },
+        "folder": { "type": "string", "enum": ["Inbox", "Drafts", "Sent"] },
+        "status": { "type": "string", "enum": ["Received locally", "Draft", "Email app opened", "Manually marked sent"] }
+      },
+      "required": ["id", "ownerId", "clientId", "email", "name", "subject", "body", "date", "folder", "status"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Synced studio quote inquiry record under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "created": { "type": "string", "maxLength": 64 },
+        "updated": { "type": "string", "maxLength": 64 },
+        "source": { "type": "string", "enum": ["Rentals", "Design inquiry"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 32 },
+        "flexibleDate": { "type": "boolean" },
+        "venue": { "type": "string", "maxLength": 500 },
+        "occasion": { "type": "string", "maxLength": 120 },
+        "guests": { "type": "string", "maxLength": 40 },
+        "budget": { "type": "string", "maxLength": 120 },
+        "fulfillment": { "type": "string", "maxLength": 120 },
+        "services": { "type": "array" },
+        "vision": { "type": "string", "maxLength": 5000 },
+        "inspiration": { "type": "string", "maxLength": 1000 },
+        "items": { "type": "array" },
+        "message": { "type": "string", "maxLength": 10000 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "stage": { "type": "string", "enum": ["New", "Reviewing", "Quoted", "Closed"] },
+        "archived": { "type": "boolean" },
+        "delivery": { "type": "string", "enum": ["Prepared locally", "Accepted by form service", "Delivery unconfirmed", "Send failed", "Legacy local record"] },
+        "internalNotes": { "type": "string", "maxLength": 10000 }
+      },
+      "required": ["id", "ownerId", "created", "updated", "source", "name", "email", "stage", "archived", "delivery", "internalNotes"]
+    },
+    "StudioOrder": {
+      "title": "StudioOrder",
+      "description": "Synced rental booking, line items, fulfillment stage, and payment summary under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Completed", "Delivered", "Returned", "Cancelled"] },
+        "total": { "type": "number" },
+        "deposit": { "type": "number" },
+        "paid": { "type": "number" },
+        "lines": { "type": "array" },
+        "logistics": { "type": "string", "enum": ["Unscheduled", "Scheduled", "Out for delivery", "Delivered", "Ready for pickup", "Collected", "Returned"] },
+        "paymentLink": { "type": "string", "maxLength": 2048 },
+        "approvedAmount": { "type": "number" },
+        "logisticsApproved": { "type": "boolean" },
+        "receiptUrl": { "type": "string", "maxLength": 2048 },
+        "eventDetails": { "type": "object" },
+        "pricingSnapshot": { "type": "object" },
+        "created": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "customer", "email", "date", "address", "status", "total", "paid", "created"]
+    },
+    "RentalProduct": {
+      "title": "RentalProduct",
+      "description": "Studio rental catalog item synced under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 100 },
+        "price": { "type": "number" },
+        "stock": { "type": "integer" },
+        "image": { "type": "string", "maxLength": 2048 },
+        "images": { "type": "array" },
+        "description": { "type": "string", "maxLength": 5000 },
+        "dimensions": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "priceOnRequest": { "type": "boolean" },
+        "stockUnconfirmed": { "type": "boolean" },
+        "availabilityOnRequest": { "type": "boolean" },
+        "availabilityNote": { "type": "string", "maxLength": 600 },
+        "unitLabel": { "type": "string", "maxLength": 80 },
+        "paymentRule": { "type": "object" },
+        "priceRules": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "category", "price", "stock", "image", "description", "dimensions", "active", "updatedAt"]
+    },
+    "InventoryBlock": {
+      "title": "InventoryBlock",
+      "description": "Manual rental inventory hold synced under the owner namespace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "start": { "type": "string", "maxLength": 32 },
+        "end": { "type": "string", "maxLength": 32 },
+        "quantity": { "type": "integer" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "productId", "start", "end", "quantity", "reason", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/owners/{ownerId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Private client directory records accessible strictly by the verified owner account."
+    },
+    "/owners/{ownerId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Private studio correspondence drafts and logs accessible strictly by the verified owner account."
+    },
+    "/owners/{ownerId}/quoteRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Synced studio quote requests accessible strictly by the verified owner account."
+    },
+    "/owners/{ownerId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/StudioOrder" },
+      "description": "Synced rental booking summaries accessible strictly by the verified owner account."
+    },
+    "/owners/{ownerId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/RentalProduct" },
+      "description": "Rental catalog pieces synced strictly under the verified owner account."
+    },
+    "/owners/{ownerId}/inventoryBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/InventoryBlock" },
+      "description": "Manual inventory holds synced strictly under the verified owner account."
+    }
+  }
+}

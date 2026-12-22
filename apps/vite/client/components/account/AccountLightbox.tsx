@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { lockPageScroll } from "../../lib/page-scroll-lock";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, LoaderCircle, LockKeyhole, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
 import { accountError, useCustomerAuth } from "../../lib/customer-auth";
 import { accountEntryUrl, canUseAccountRedirect } from "../../lib/account-connection";
 import { AccountFeedback, type AccountNotice } from "./AccountFeedback";
 import { ProfileSettings, type ProfileSection } from "./ProfileSettings";
+import { confirmAction } from "../ConfirmDialog";
 import "./AccountLightbox.css";
 
 export type AccountMode = "login" | "signup";
@@ -16,6 +17,7 @@ const progressCopy = { email: "Signing you in…", google: "Finish signing in wi
 
 export function AccountLightbox({ initialMode, onClose }: { initialMode: AccountMode; onClose: () => void }) {
   const auth = useCustomerAuth();
+  const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleElement = useRef<HTMLHeadingElement>(null);
   const loginTab = useRef<HTMLButtonElement>(null);
@@ -45,8 +47,8 @@ export function AccountLightbox({ initialMode, onClose }: { initialMode: Account
 
   function requestClose() {
     if (profileBusy) return;
-    if (profileDirty && !window.confirm("Discard your unsaved profile changes and close?")) return;
-    onClose();
+    if (!profileDirty) { onClose(); return; }
+    void confirmAction({ title: "Discard profile changes?", message: "Discard your unsaved profile changes and close?", confirmLabel: "Discard & close", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) onClose(); });
   }
   useEffect(() => {
     if (lastAccount.current && !auth.account && !auth.initializing) {
@@ -199,8 +201,8 @@ export function AccountLightbox({ initialMode, onClose }: { initialMode: Account
             <p className="type-body mt-ds-xs break-words text-muted-foreground">{auth.account.email || "No sign-in email shared"}</p>
             <button type="button" disabled={disabled} onClick={() => setProfileSection("security")} className="type-label mt-ds-sm min-h-11 text-left underline underline-offset-4 disabled:opacity-50">{auth.account.verified ? "Email verified · Manage security" : "Verify your email in Security"}</button>
             <nav aria-label="Account destinations" className="mt-ds-md grid gap-ds-sm border-t border-border pt-ds-md">
-              <Link to="/quote" onClick={event => { if (profileBusy || profileDirty && !window.confirm("Discard unsaved profile changes and review your quote?")) event.preventDefault(); else onClose(); }} className="type-label inline-flex min-h-11 items-center justify-between gap-ds-sm underline underline-offset-4">My rental quote<ArrowUpRight size={16} aria-hidden="true" /></Link>
-              <Link to="/dashboard" onClick={event => { if (profileBusy || profileDirty && !window.confirm("Discard unsaved profile changes and open the studio?")) event.preventDefault(); else onClose(); }} className="type-label inline-flex min-h-11 items-center justify-between gap-ds-sm underline underline-offset-4">Studio dashboard<ArrowUpRight size={16} aria-hidden="true" /></Link>
+              <Link to="/quote" onClick={event => { if (profileBusy) { event.preventDefault(); return; } if (!profileDirty) { onClose(); return; } event.preventDefault(); void confirmAction({ title: "Discard profile changes?", message: "Discard unsaved profile changes and review your quote?", confirmLabel: "Open quote", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) { onClose(); navigate("/quote"); } }); }} className="type-label inline-flex min-h-11 items-center justify-between gap-ds-sm underline underline-offset-4">My rental quote<ArrowUpRight size={16} aria-hidden="true" /></Link>
+              <Link to="/dashboard" onClick={event => { if (profileBusy) { event.preventDefault(); return; } if (!profileDirty) { onClose(); return; } event.preventDefault(); void confirmAction({ title: "Discard profile changes?", message: "Discard unsaved profile changes and open the studio?", confirmLabel: "Open studio", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) { onClose(); navigate("/dashboard"); } }); }} className="type-label inline-flex min-h-11 items-center justify-between gap-ds-sm underline underline-offset-4">Studio dashboard<ArrowUpRight size={16} aria-hidden="true" /></Link>
               <p className="type-caption text-muted-foreground">For the Gardenia team. Studio sign-in and permissions are separate.</p>
             </nav>
           </div> : <div className="mt-ds-xl border-t border-border pt-ds-lg">
@@ -287,14 +289,17 @@ export function AccountLightbox({ initialMode, onClose }: { initialMode: Account
       </div>
     </div>
     <footer className="account-dialog-footer flex flex-wrap items-center justify-between gap-ds-md border-t border-border bg-background px-ds-lg py-ds-md sm:px-ds-xl">
-      <Link to="/contact" onClick={event => { if (profileBusy || profileDirty && !window.confirm("Discard unsaved profile changes and contact Gardenia?")) event.preventDefault(); else onClose(); }} className="type-caption inline-flex min-h-11 items-center gap-ds-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Need a hand? Contact Gardenia<ArrowUpRight size={14} aria-hidden="true" /></Link>
+      <Link to="/contact" onClick={event => { if (profileBusy) { event.preventDefault(); return; } if (!profileDirty) { onClose(); return; } event.preventDefault(); void confirmAction({ title: "Discard profile changes?", message: "Discard unsaved profile changes and contact Gardenia?", confirmLabel: "Open contact", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) { onClose(); navigate("/contact"); } }); }} className="type-caption inline-flex min-h-11 items-center gap-ds-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Need a hand? Contact Gardenia<ArrowUpRight size={14} aria-hidden="true" /></Link>
       {auth.account && !auth.initializing ? <div className="account-profile-actions flex flex-wrap gap-ds-sm">
         <button type="button" disabled={Boolean(busy) || profileBusy} data-loading={busy === "logout"} onClick={() => {
-          if (profileDirty && !window.confirm("Discard unsaved profile changes and log out?")) return;
-          void run("logout", async () => {
-            await auth.logout();
-            if (active.current) { setMode("login"); setEmail(""); setName(""); setPassword(""); setProfileDirty(false); setNotice({ tone: "success", title: "You’re logged out", detail: "Your customer session has ended. Device-only details remain in this browser. You can keep browsing without an account." }); }
-          });
+          const doLogout = () => {
+            void run("logout", async () => {
+              await auth.logout();
+              if (active.current) { setMode("login"); setEmail(""); setName(""); setPassword(""); setProfileDirty(false); setNotice({ tone: "success", title: "You’re logged out", detail: "Your customer session has ended. Device-only details remain in this browser. You can keep browsing without an account." }); }
+            });
+          };
+          if (!profileDirty) { doLogout(); return; }
+          void confirmAction({ title: "Log out and discard changes?", message: "Discard unsaved profile changes and log out?", confirmLabel: "Log out", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) doLogout(); });
         }} className="ds-button ds-button-secondary min-h-12 gap-ds-sm">{busy === "logout" ? <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}<span>{busy === "logout" ? "Logging out…" : "Log out"}</span></button>
         {profileDirty ? <button type="submit" form="gardenia-profile-form" disabled={disabled} className="ds-button ds-button-primary min-h-12 gap-ds-sm">{profileBusy && <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}<span>{profileBusy ? "Saving changes…" : "Save profile changes"}</span></button> : <button type="button" disabled={profileBusy} onClick={requestClose} className="ds-button ds-button-primary min-h-12">Done</button>}
       </div> : <p className="type-caption inline-flex items-center gap-ds-sm text-muted-foreground"><ShieldCheck size={16} strokeWidth={1.4} aria-hidden="true" /><span>{auth.ready ? "Secure sign-in with Firebase" : "Your quote doesn’t require an account"}</span></p>}

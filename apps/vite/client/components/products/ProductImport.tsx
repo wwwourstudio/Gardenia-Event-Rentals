@@ -14,6 +14,7 @@ import { completeProductDocument, preparedHeaders, productCsvCells, type Complet
 import { inventorySheet, inventorySourceName } from "../../data/inventory-sheet";
 import { needsRentalInquiry } from "../../lib/rental-pricing";
 import { importReadiness, type ImportReviewFilter } from "../../lib/product-import-review";
+import { confirmAction } from "../ConfirmDialog";
 import "./product-import-review.css";
 
 type SheetSource = { url: string; checkedAt: string; appliedAt?: string };
@@ -101,7 +102,12 @@ export function ProductImport({ onApplied, expanded = false }: { onApplied: (mes
     if (!pending) return;
     const protectWorkspace = (event: Event) => {
       if (event.defaultPrevented) return;
-      if (photoBusyRef.current.size || applyingRef.current || !window.confirm("Leave this import review? Unsaved selections and edits will be discarded. Cancel to keep reviewing or export your prepared CSV first.")) event.preventDefault();
+      if (photoBusyRef.current.size || applyingRef.current) { event.preventDefault(); return; }
+      event.preventDefault();
+      const proceed = (event as CustomEvent<{ proceed?: () => void }>).detail?.proceed;
+      void confirmAction({ title: "Leave import review?", message: "Leave this import review? Unsaved selections and edits will be discarded. Cancel to keep reviewing or export your prepared CSV first.", confirmLabel: "Leave review", cancelLabel: "Keep reviewing", destructive: true }).then((ok) => {
+        if (ok) proceed?.();
+      });
     };
     window.addEventListener("gardenia:before-jepa-navigation", protectWorkspace);
     return () => window.removeEventListener("gardenia:before-jepa-navigation", protectWorkspace);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ImagePlus, LoaderCircle, Upload } from "lucide-react";
 import { createGalleryEntry, galleryImageAccept } from "../../lib/gallery-upload";
 import type { GalleryEntry } from "../../lib/gallery-store";
+import { confirmAction } from "../ConfirmDialog";
 
 type Props = { categories: string[]; disabled: boolean; onUpload: (items: GalleryEntry[], onProgress?: (message: string) => void) => Promise<void>; galleryTitle?: string; initialCategory?: string; automatic?: boolean; onDirtyChange?: (dirty: boolean) => void };
 
@@ -37,7 +38,7 @@ export function GalleryUpload({ disabled, onUpload, galleryTitle, initialCategor
 
   const upload = async (files: File[]) => {
     if (working.current || disabled || !files.length) return;
-    if (unsaved.length && !window.confirm("Replace the unsaved batch with these files? Your previous files have not been saved.")) return;
+    if (unsaved.length && !(await confirmAction("Replace the unsaved batch with these files? Your previous files have not been saved."))) return;
     if (files.length > 20) { setIssues(["Choose up to 20 images at a time. No files were added."]); return; }
     working.current = true; setIssues([]); setNotice(""); setUnsaved([]);
     const items: GalleryEntry[] = []; const errors: string[] = [];

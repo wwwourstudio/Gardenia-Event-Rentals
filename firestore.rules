@@ -1,0 +1,261 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'wwwourstudio@gmail.com';
+    }
+
+    function isStudioAuthorized(ownerId) {
+      return isOwner(ownerId) || isBootstrappedAdmin();
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidClient(data, ownerId, clientId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'username', 'email', 'phone', 'venue', 'eventDate', 'notes', 'stage', 'created'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'username', 'email', 'phone', 'venue', 'eventDate', 'notes', 'stage', 'created'])
+        && data.id is string && data.id == clientId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.username is string && data.username.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.phone is string && data.phone.size() <= 40
+        && data.venue is string && data.venue.size() <= 500
+        && data.eventDate is string && data.eventDate.size() <= 32
+        && data.notes is string && data.notes.size() <= 10000
+        && data.stage in ['Inquiry', 'Planning', 'Booked', 'Past event']
+        && data.created is string && data.created.size() <= 64;
+    }
+
+    function isValidMessage(data, ownerId, messageId) {
+      return data.keys().hasAll(['id', 'ownerId', 'clientId', 'email', 'name', 'subject', 'body', 'date', 'folder', 'status'])
+        && data.keys().hasOnly(['id', 'ownerId', 'clientId', 'email', 'name', 'subject', 'body', 'date', 'folder', 'status'])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.clientId is string && data.clientId.size() <= 128
+        && data.email is string && data.email.size() <= 254
+        && data.name is string && data.name.size() <= 120
+        && data.subject is string && data.subject.size() <= 200
+        && data.body is string && data.body.size() <= 20000
+        && data.date is string && data.date.size() <= 64
+        && data.folder in ['Inbox', 'Drafts', 'Sent']
+        && data.status in ['Received locally', 'Draft', 'Email app opened', 'Manually marked sent'];
+    }
+
+    function isValidQuoteRequest(data, ownerId, requestId) {
+      return data.keys().hasAll(['id', 'ownerId', 'created', 'updated', 'source', 'name', 'email', 'stage', 'archived', 'delivery', 'internalNotes'])
+        && data.keys().hasOnly(['id', 'ownerId', 'created', 'updated', 'source', 'name', 'email', 'phone', 'date', 'flexibleDate', 'venue', 'occasion', 'guests', 'budget', 'fulfillment', 'services', 'vision', 'inspiration', 'items', 'message', 'orderId', 'stage', 'archived', 'delivery', 'internalNotes'])
+        && data.id is string && data.id == requestId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.created is string && data.created.size() <= 64
+        && data.updated is string && data.updated.size() <= 64
+        && data.source in ['Rentals', 'Design inquiry']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'date', 32)
+        && isOptionalBool(data, 'flexibleDate')
+        && isOptionalString(data, 'venue', 500)
+        && isOptionalString(data, 'occasion', 120)
+        && isOptionalString(data, 'guests', 40)
+        && isOptionalString(data, 'budget', 120)
+        && isOptionalString(data, 'fulfillment', 120)
+        && (!('services' in data) || (data.services is list && data.services.size() <= 20 && (data.services.size() == 0 || data.services[0] is string)))
+        && isOptionalString(data, 'vision', 5000)
+        && isOptionalString(data, 'inspiration', 1000)
+        && (!('items' in data) || (data.items is list && data.items.size() <= 100 && (data.items.size() == 0 || data.items[0] is map)))
+        && isOptionalString(data, 'message', 10000)
+        && isOptionalString(data, 'orderId', 128)
+        && data.stage in ['New', 'Reviewing', 'Quoted', 'Closed']
+        && data.archived is bool
+        && data.delivery in ['Prepared locally', 'Accepted by form service', 'Delivery unconfirmed', 'Send failed', 'Legacy local record']
+        && data.internalNotes is string && data.internalNotes.size() <= 10000;
+    }
+
+    function isValidOrder(data, ownerId, orderId) {
+      return data.keys().hasAll(['id', 'ownerId', 'customer', 'email', 'date', 'address', 'status', 'total', 'paid', 'created'])
+        && data.keys().hasOnly(['id', 'ownerId', 'customer', 'email', 'phone', 'date', 'address', 'status', 'total', 'deposit', 'paid', 'lines', 'logistics', 'paymentLink', 'approvedAmount', 'logisticsApproved', 'receiptUrl', 'eventDetails', 'pricingSnapshot', 'created'])
+        && data.id is string && data.id == orderId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.customer is string && data.customer.size() >= 1 && data.customer.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && isOptionalString(data, 'phone', 40)
+        && data.date is string && data.date.size() <= 32
+        && data.address is string && data.address.size() <= 500
+        && data.status in ['Pending', 'Confirmed', 'Completed', 'Delivered', 'Returned', 'Cancelled']
+        && data.total is number && data.total >= 0 && data.total <= 10000000
+        && isOptionalNumber(data, 'deposit', 0, 10000000)
+        && data.paid is number && data.paid >= 0 && data.paid <= 10000000
+        && (!('lines' in data) || (data.lines is list && data.lines.size() <= 100 && (data.lines.size() == 0 || data.lines[0] is map)))
+        && (!('logistics' in data) || data.logistics in ['Unscheduled', 'Scheduled', 'Out for delivery', 'Delivered', 'Ready for pickup', 'Collected', 'Returned'])
+        && isOptionalString(data, 'paymentLink', 2048)
+        && isOptionalNumber(data, 'approvedAmount', 0, 10000000)
+        && isOptionalBool(data, 'logisticsApproved')
+        && isOptionalString(data, 'receiptUrl', 2048)
+        && (!('eventDetails' in data) || (data.eventDetails is map && data.eventDetails.size() <= 20))
+        && (!('pricingSnapshot' in data) || (data.pricingSnapshot is map && data.pricingSnapshot.size() <= 40))
+        && data.created is string && data.created.size() <= 64;
+    }
+
+    function isValidProduct(data, ownerId, productId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'category', 'price', 'stock', 'image', 'description', 'dimensions', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'category', 'price', 'stock', 'image', 'images', 'description', 'dimensions', 'active', 'featured', 'priceOnRequest', 'stockUnconfirmed', 'availabilityOnRequest', 'availabilityNote', 'unitLabel', 'paymentRule', 'priceRules', 'updatedAt'])
+        && data.id is string && data.id == productId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category is string && data.category.size() <= 100
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && data.stock is int && data.stock >= 0 && data.stock <= 1000000
+        && data.image is string && data.image.size() <= 2048
+        && (!('images' in data) || (data.images is list && data.images.size() <= 20 && (data.images.size() == 0 || data.images[0] is string)))
+        && data.description is string && data.description.size() <= 5000
+        && data.dimensions is string && data.dimensions.size() <= 500
+        && data.active is bool
+        && isOptionalBool(data, 'featured')
+        && isOptionalBool(data, 'priceOnRequest')
+        && isOptionalBool(data, 'stockUnconfirmed')
+        && isOptionalBool(data, 'availabilityOnRequest')
+        && isOptionalString(data, 'availabilityNote', 600)
+        && isOptionalString(data, 'unitLabel', 80)
+        && (!('paymentRule' in data) || (data.paymentRule is map && data.paymentRule.size() <= 4))
+        && (!('priceRules' in data) || (data.priceRules is list && data.priceRules.size() <= 30 && (data.priceRules.size() == 0 || data.priceRules[0] is map)))
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidInventoryBlock(data, ownerId, blockId) {
+      return data.keys().hasAll(['id', 'ownerId', 'productId', 'start', 'end', 'quantity', 'reason', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'productId', 'start', 'end', 'quantity', 'reason', 'updatedAt'])
+        && data.id is string && data.id == blockId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == ownerId
+        && data.productId is string && isValidId(data.productId)
+        && data.start is string && data.start.size() >= 1 && data.start.size() <= 32
+        && data.end is string && data.end.size() >= 1 && data.end.size() <= 32
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 1000000
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    match /owners/{ownerId} {
+      match /clients/{clientId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(clientId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(clientId) && isValidClient(incoming(), ownerId, clientId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(clientId)
+          && isValidClient(incoming(), ownerId, clientId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().created == existing().created
+          && (isBootstrappedAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'email', 'phone', 'venue', 'eventDate', 'notes', 'stage']));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(clientId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(messageId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(messageId) && isValidMessage(incoming(), ownerId, messageId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), ownerId, messageId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && (isBootstrappedAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'email', 'name', 'subject', 'body', 'date', 'folder', 'status']));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(messageId);
+      }
+
+      match /quoteRequests/{requestId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(requestId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(requestId) && isValidQuoteRequest(incoming(), ownerId, requestId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(requestId)
+          && isValidQuoteRequest(incoming(), ownerId, requestId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().created == existing().created
+          && (isBootstrappedAdmin() || (existing().stage != 'Closed' && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'archived', 'delivery', 'internalNotes', 'updated', 'orderId'])));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(requestId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(orderId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(orderId) && isValidOrder(incoming(), ownerId, orderId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), ownerId, orderId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().created == existing().created
+          && (isBootstrappedAdmin() || (existing().status != 'Cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['customer', 'email', 'phone', 'date', 'address', 'status', 'total', 'deposit', 'paid', 'lines', 'logistics', 'paymentLink', 'approvedAmount', 'logisticsApproved', 'receiptUrl', 'eventDetails', 'pricingSnapshot'])));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(orderId);
+      }
+
+      match /products/{productId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(productId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(productId) && isValidProduct(incoming(), ownerId, productId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), ownerId, productId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && (isBootstrappedAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'stock', 'image', 'images', 'description', 'dimensions', 'active', 'featured', 'priceOnRequest', 'stockUnconfirmed', 'availabilityOnRequest', 'availabilityNote', 'unitLabel', 'paymentRule', 'priceRules', 'updatedAt']));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(productId);
+      }
+
+      match /inventoryBlocks/{blockId} {
+        allow get: if isStudioAuthorized(ownerId) && isValidId(blockId);
+        allow list: if isStudioAuthorized(ownerId);
+        allow create: if isStudioAuthorized(ownerId) && isValidId(blockId) && isValidInventoryBlock(incoming(), ownerId, blockId);
+        allow update: if isStudioAuthorized(ownerId)
+          && isValidId(blockId)
+          && isValidInventoryBlock(incoming(), ownerId, blockId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && (isBootstrappedAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['productId', 'start', 'end', 'quantity', 'reason', 'updatedAt']));
+        allow delete: if isStudioAuthorized(ownerId) && isValidId(blockId);
+      }
+    }
+  }
+}

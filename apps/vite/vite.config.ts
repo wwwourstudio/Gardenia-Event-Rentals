@@ -41,7 +41,6 @@ export default defineConfig({
       "react-dom",
       "react-dom/client",
       "react-router-dom",
-      "@tanstack/react-query",
       "framer-motion",
       "lucide-react",
       "next-themes",

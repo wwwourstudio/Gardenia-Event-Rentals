@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { GripVertical, Truck, Undo2 } from "lucide-react";
 import { displayDate, useRentals, type Order, type OrderStatus } from "../lib/rental-store";
 import { fulfillmentStage, fulfillmentStages, fulfillmentTransitionError, reservationTransitionError, stageStatus } from "../lib/inventory-calendar";
+import { confirmAction } from "./ConfirmDialog";
 
 type Undo = { id: string; field: "logistics"; before: Order["logistics"]; after: Order["logistics"] } | { id: string; field: "status"; before: OrderStatus; after: OrderStatus };
 const reservationStages: OrderStatus[] = ["Pending", "Confirmed", "Completed", "Cancelled"];
@@ -24,7 +25,7 @@ export function FulfillmentBoard({ bookings, onOpen }: { bookings: Order[]; onOp
       return true;
     } catch (failure) { setError(failure instanceof Error ? failure.message : "The move could not be saved. Your booking is unchanged."); return false; }
   };
-  const move = (orderId: string, value: string) => {
+  const move = async (orderId: string, value: string) => {
     const order = orders.find(item => item.id === orderId);
     setError(""); setMessage(""); setOver("");
     if (!order) return;
@@ -34,7 +35,7 @@ export function FulfillmentBoard({ bookings, onOpen }: { bookings: Order[]; onOp
       const invalid = reservationTransitionError(order, next, products, orders, blocks, settings);
       if (invalid) { setError(invalid); return; }
       const warning = next === "Cancelled" || next === "Pending" ? "This can release committed inventory. It does not refund or cancel a Stripe payment." : "Confirm this only after independently verifying the booking and payment with your provider. This action does not charge or verify a card.";
-      if (!window.confirm(`Move ${order.id} to ${next}? ${warning} This is a browser-local record only.`)) return;
+      if (!(await confirmAction({ title: `Move ${order.id} to ${next}?`, message: `${warning} This is a browser-local record only.`, confirmLabel: `Move to ${next}`, destructive: next === "Cancelled" }))) return;
       if (!commitMove(order, { status: next })) return;
       setUndo(reservationTransitionError({ ...order, status: next }, order.status, products, orders, blocks, settings) ? null : { id: order.id, field: "status", before: order.status, after: next });
       setMessage(`${order.id} marked ${next} on this device. No payment, refund or email was triggered.`);
@@ -73,7 +74,7 @@ export function FulfillmentBoard({ bookings, onOpen }: { bookings: Order[]; onOp
           const items = boardBookings.filter(order => (mode === "fulfillment" ? fulfillmentStage(order) : order.status) === stage);
           return <section key={stage} aria-label={`${stage} drop zone`} data-over={over === stage} className="min-h-56 border border-border bg-muted/40 p-ds-md data-[over=true]:bg-accent data-[over=true]:ring-2 data-[over=true]:ring-ring" onDragOver={event => { if (dragged.current) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; setOver(stage); } }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(""); }} onDrop={event => {
             event.preventDefault(); const orderId = dragged.current; dragged.current = null;
-            if (orderId && bookings.some(order => order.id === orderId)) { const order = orders.find(item => item.id === orderId); if (order) move(orderId, mode === "reservation" ? stage : stageStatus(stage as typeof fulfillmentStages[number], order.eventDetails?.fulfillment === "pickup")); }
+            if (orderId && bookings.some(order => order.id === orderId)) { const order = orders.find(item => item.id === orderId); if (order) void move(orderId, mode === "reservation" ? stage : stageStatus(stage as typeof fulfillmentStages[number], order.eventDetails?.fulfillment === "pickup")); }
             setOver("");
           }}>
             <div className="mb-ds-md flex items-center justify-between gap-ds-sm"><h3 className="type-label">{stage}</h3><span className="type-caption bg-background px-ds-sm py-ds-xs">{items.length}</span></div>
@@ -83,7 +84,7 @@ export function FulfillmentBoard({ bookings, onOpen }: { bookings: Order[]; onOp
               <p className="type-caption text-muted-foreground">{displayDate(order.date)}</p>
               <p className="type-caption mt-ds-sm">{`${order.eventDetails?.fulfillment === "pickup" ? "Pickup" : "Delivery"} · ${order.status}${order.sample ? " · Sample" : ""}`}</p>
               <label htmlFor={`${id}-${order.id}`} className="type-caption mb-ds-xs mt-ds-md block">{mode === "fulfillment" ? "Fulfillment status" : "Reservation status"}</label>
-              {mode === "fulfillment" ? <select id={`${id}-${order.id}`} value={order.logistics ?? "Unscheduled"} disabled={order.status === "Completed"} onChange={event => move(order.id, event.target.value)} className="ds-input min-h-11 w-full"><option>Unscheduled</option><option>Scheduled</option>{order.eventDetails?.fulfillment === "pickup" ? <><option>Ready for pickup</option><option>Collected</option></> : <><option>Out for delivery</option><option>Delivered</option></>}<option>Returned</option></select> : <select id={`${id}-${order.id}`} value={order.status} onChange={event => move(order.id, event.target.value)} className="ds-input min-h-11 w-full"><option>Pending</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select>}
+              {mode === "fulfillment" ? <select id={`${id}-${order.id}`} value={order.logistics ?? "Unscheduled"} disabled={order.status === "Completed"} onChange={event => { void move(order.id, event.target.value); }} className="ds-input min-h-11 w-full"><option>Unscheduled</option><option>Scheduled</option>{order.eventDetails?.fulfillment === "pickup" ? <><option>Ready for pickup</option><option>Collected</option></> : <><option>Out for delivery</option><option>Delivered</option></>}<option>Returned</option></select> : <select id={`${id}-${order.id}`} value={order.status} onChange={event => { void move(order.id, event.target.value); }} className="ds-input min-h-11 w-full"><option>Pending</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select>}
             </li>)}</ul>
             {!items.length && <p className="type-caption border border-dashed border-border p-ds-md text-muted-foreground">Drop a booking here</p>}
           </section>;

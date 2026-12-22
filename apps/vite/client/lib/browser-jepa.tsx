@@ -115,8 +115,9 @@ function useBrowserJepaState() {
   const runtimeChecking = !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
   const runtimeError = runtime.key === runtimeVersion && runtime.state === "failed" ? runtime.error : "";
   const active = enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
+  const jepaActiveRoute = pathname.startsWith("/inspiration") || pathname.startsWith("/compass-tools") || pathname === "/dashboard/intelligence";
   useEffect(() => {
-    if (loading || galleryError) return;
+    if (!jepaActiveRoute || loading || galleryError) return;
     const controller = new AbortController();
     setRuntime({ key: runtimeVersion, state: "checking", error: "" });
     void checkJepaRuntime(usable ? checkpoint : null, corpus.documents, controller.signal).then(result => {
@@ -128,7 +129,7 @@ function useBrowserJepaState() {
       recordEvent("error", "Local JEPA connection needs review", message);
     });
     return () => controller.abort();
-  }, [runtimeVersion, loading, galleryError, recordEvent]);
+  }, [jepaActiveRoute, runtimeVersion, loading, galleryError, recordEvent]);
   const approvedPreferences = useMemo(() => loading || galleryError || review.reviewConflict ? [] : review.preferences.filter(p => p.decision === "approved" && p.sources.some(id => entries.some(entry => entry.id === id && entry.category === p.category && entry.published && publicAlbums.some(album => album.id === entry.galleryId)))), [loading, galleryError, review.reviewConflict, review.preferences, entries, publicAlbums]);
   const mayWriteModel = () => {
     try {
@@ -337,9 +338,9 @@ function useBrowserJepaState() {
     setNotice(next ? "Automatic mode is on. JEPA will prepare and use a local model when enough public gallery and Journal descriptions are available." : "Automatic mode is off. Text-matched suggestions still work; your saved model and quote are unchanged.");
     recordEvent("recommendation", next ? "Automatic mode resumed" : "Automatic mode paused", "Published gallery and Journal metadata only. No customer information is trained on and no site content, stock, payment, or quote is changed.");
   }
-  // Compass is available across public routes, not only on Inspiration. The
-  // same model is prepared for those consumers and the owner's health summary.
-  const automaticScope = !pathname.startsWith("/dashboard") || ["/dashboard", "/dashboard/intelligence", "/dashboard/connections"].includes(pathname);
+  // Only prepare the local metadata worker on dedicated discovery/intelligence
+  // routes so the public homepage and storefront stay fast and idle.
+  const automaticScope = jepaActiveRoute;
   useEffect(() => {
     if (!automatic || !automaticScope || loading || galleryError || modelConflict || running.current || error || corpus.documents.length < JEPA_CONFIG.minRecords) return;
     if (checkpoint && !stale) {

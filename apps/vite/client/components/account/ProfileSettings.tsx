@@ -3,6 +3,7 @@ import { CalendarDays, Check, LoaderCircle } from "lucide-react";
 import { accountError, useCustomerAuth } from "../../lib/customer-auth";
 import { AccountFeedback, type AccountNotice } from "./AccountFeedback";
 import { AccountSecurity } from "./AccountSecurity";
+import { confirmAction } from "../ConfirmDialog";
 
 export type ProfileSection = "details" | "preferences" | "event" | "security";
 type Details = { contactEmail: string; phone: string; contactBy: string; style: string; occasion: string; eventDate: string; venue: string; guests: string };
@@ -104,12 +105,15 @@ export function ProfileSettings({ section, onSectionChange, onDirtyChange, onBus
     </div>
     <div className="mb-ds-md flex flex-wrap items-center justify-between gap-ds-sm border-b border-border pb-ds-sm">
       <p role="status" className="type-caption flex items-center gap-ds-sm text-muted-foreground">{saving ? <LoaderCircle size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : !dirty ? <Check size={15} aria-hidden="true" /> : null}<span>{saving ? "Saving your changes…" : dirty ? "Unsaved changes · Save applies to all three profile sections" : "No unsaved changes"}</span></p>
-      {dirty && <button type="button" disabled={disabled} onClick={() => { if (window.confirm("Discard your unsaved profile changes?")) reset(); }} className="type-label min-h-11 underline underline-offset-4 disabled:opacity-50">Discard changes</button>}
+      {dirty && <button type="button" disabled={disabled} onClick={() => { void confirmAction({ title: "Discard profile changes?", message: "Discard your unsaved profile changes?", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) reset(); }); }} className="type-label min-h-11 underline underline-offset-4 disabled:opacity-50">Discard changes</button>}
     </div>
     {loadError && <AccountFeedback notice={{ tone: "error", title: "Saved details are unavailable", detail: loadError }} focus={false}><button type="button" disabled={disabled} onClick={() => {
-      if (dirty && !window.confirm("Retry loading saved details and discard your unsaved changes?")) return;
-      const result = loadDetails(account.uid); setLoadError(result.error);
-      if (!result.error) { const value = { ...result.details, name: account.name }; setSaved(value); setDraft(value); }
+      const reload = () => {
+        const result = loadDetails(account.uid); setLoadError(result.error);
+        if (!result.error) { const value = { ...result.details, name: account.name }; setSaved(value); setDraft(value); }
+      };
+      if (!dirty) { reload(); return; }
+      void confirmAction({ title: "Discard unsaved changes?", message: "Retry loading saved details and discard your unsaved changes?", confirmLabel: "Retry & discard", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) reload(); });
     }} className="type-label mt-ds-sm min-h-11 underline underline-offset-4">Retry reading saved details</button></AccountFeedback>}
     {notice && <AccountFeedback notice={notice} focus={notice.tone !== "error" || !Object.keys(errors).length} />}
     <div role="tabpanel" id="profile-settings-panel" aria-labelledby={`profile-${section}-tab`} className="ds-tab-panel" aria-busy={saving}>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, Download, Plus, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Download, Plus, ShieldCheck } from "lucide-react";
 import { DashboardMetrics } from "../components/dashboard/DashboardMetrics";
 import { JepaHealthSummary } from "../components/dashboard/JepaHealthSummary";
 import { RevenueOverview } from "../components/dashboard/RevenueOverview";

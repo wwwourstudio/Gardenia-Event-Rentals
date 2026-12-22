@@ -4,6 +4,7 @@ import { galleryImageAccept, readGalleryImage } from "../../lib/gallery-upload";
 import type { GalleryAlbum, GalleryEntry } from "../../lib/gallery-store";
 import { photoEditFields } from "../../lib/gallery-editing";
 import { photographSource } from "../../lib/photograph-key";
+import { confirmAction } from "../ConfirmDialog";
 
 type Props = {
   entry: GalleryEntry;
@@ -75,7 +76,7 @@ export function GalleryItemEditor({ entry, categories, albums, disabled, onSave,
       <button type="button" onClick={onClose} disabled={working || disabled} aria-label="Close photograph editor" className="ds-button ds-button-secondary size-11 shrink-0 border-transparent p-0"><X size={18} aria-hidden="true" /></button>
     </div>
     <form noValidate onSubmit={save} aria-busy={working} aria-describedby={error ? "gallery-edit-error" : undefined} className="flex flex-col gap-ds-lg p-ds-lg">
-      {dirty && updatedElsewhere && <aside className="border border-border bg-warning p-ds-md"><p className="type-body text-warning-foreground">The saved photo changed while you were editing. Your edits are retained; conflicting changes will not be overwritten.</p><button type="button" disabled={disabled || working} onClick={() => { if (window.confirm("Discard your unsaved photo edits and load the saved version?")) { setForm(entry); setBaseline(entry); setError(""); setNotice(""); } }} className="type-label mt-ds-sm min-h-11 underline underline-offset-4">Reload saved version</button></aside>}
+      {dirty && updatedElsewhere && <aside className="border border-border bg-warning p-ds-md"><p className="type-body text-warning-foreground">The saved photo changed while you were editing. Your edits are retained; conflicting changes will not be overwritten.</p><button type="button" disabled={disabled || working} onClick={() => { void confirmAction("Discard your unsaved photo edits and load the saved version?").then(confirmed => { if (confirmed) { setForm(entry); setBaseline(entry); setError(""); setNotice(""); } }); }} className="type-label mt-ds-sm min-h-11 underline underline-offset-4">Reload saved version</button></aside>}
       <fieldset disabled={working || disabled} className="flex min-w-0 flex-col gap-ds-lg">
         <legend className="sr-only">Edit gallery photograph</legend>
         {albums && <div className="ds-field"><label htmlFor="photo-parent-gallery" className="ds-field-label">Gallery</label><select id="photo-parent-gallery" className="ds-input min-h-11" value={form.galleryId || ""} onChange={event => set("galleryId", event.target.value)}>{albums.map((album, index) => <option key={album.id} value={album.id}>{album.title}</option>)}</select><p className="type-caption text-muted-foreground">Choose another gallery to move this photograph.</p></div>}

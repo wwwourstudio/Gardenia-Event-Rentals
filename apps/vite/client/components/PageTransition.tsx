@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from "react";
 import { useLocation, useNavigationType, useOutlet } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { restorePagePosition } from "../lib/restore-page-position";
@@ -79,6 +79,8 @@ export function PageTransition() {
   // effects and dialogs are cleaned up as soon as navigation commits.
   return <RouteScene key={pathname} pathname={pathname} hash={hash} historyKey={key}
     navigation={navigation} previousPage={previousPage}>
-    {outlet}
+    <Suspense fallback={<div role="status" aria-live="polite" className="flex min-h-[50vh] items-center justify-center bg-background px-ds-lg py-ds-2xl"><p className="type-caption tracking-widest text-muted-foreground">LOADING…</p></div>}>
+      {outlet}
+    </Suspense>
   </RouteScene>;
 }

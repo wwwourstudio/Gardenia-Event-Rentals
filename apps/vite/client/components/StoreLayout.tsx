@@ -38,7 +38,6 @@ function StoreContent() {
     <SiteHeader count={cart.reduce((sum, line) => sum + line.quantity, 0)} onBag={() => setBagOpen(true)} />
     <CompassBar />
     <VisitorConsent />
-    {site.error && !journalIndex && <aside className="border-b border-border bg-secondary"><div className="editorial-shell flex flex-wrap items-center justify-between gap-ds-md py-ds-md"><p role="status" className="type-body max-w-3xl text-muted-foreground">Website updates couldn’t be loaded. Showing the last available content; contact the studio to confirm current details.</p><button type="button" disabled={site.loading} onClick={site.retry} className="ds-button ds-button-secondary">Retry website updates</button></div></aside>}
     {site.content && (pathname.startsWith("/rentals/") || pathname === "/quote" || pathname === "/checkout") && <aside aria-label="Rental quote guidance" className="border-b border-border bg-secondary">
       <div className="editorial-shell flex flex-col items-start justify-between gap-ds-sm py-ds-md md:flex-row md:items-center md:gap-ds-xl">
         <div className="flex min-w-0 items-start gap-ds-md"><Info size={18} className="mt-ds-xs shrink-0 text-muted-foreground" aria-hidden="true" /><p className="type-body max-w-prose text-muted-foreground">Inventory is a snapshot, not a live stock check. A quote request reserves nothing; Gardenia confirms the details.</p></div>

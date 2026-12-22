@@ -12,6 +12,7 @@ import { JournalDialog } from "./JournalDialog";
 import { JournalStory } from "./JournalStory";
 import { JournalPublishDialog } from "./JournalPublishDialog";
 import { journalPublicationErrors, resolveJournalSchedule } from "../../lib/journal-publication";
+import { confirmAction } from "../ConfirmDialog";
 
 export function JournalWriter({ initialPost }: { initialPost: JournalPost }) {
   const journal = useJournal(); const [post, setPost] = useState(initialPost);
@@ -51,15 +52,27 @@ export function JournalWriter({ initialPost }: { initialPost: JournalPost }) {
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") { event.preventDefault(); persistRef.current(true); } if (event.key === "Escape") setFocus(false); };
     const unload = (event: BeforeUnloadEvent) => { if (dirty.current) { event.preventDefault(); event.returnValue = ""; } };
+    let bypassed = false;
     const guard = (event: MouseEvent) => {
-      if (!dirty.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (bypassed || !dirty.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       const target = new URL(anchor.href);
       if (target.pathname === window.location.pathname && target.search === window.location.search) return;
       if (persistRef.current()) return;
-      if (!window.confirm("This story could not be saved. Choose Cancel to export your writing first, or OK to leave and discard the unsaved edits.")) { event.preventDefault(); event.stopImmediatePropagation(); }
-      else discardOnLeave.current = true;
+      event.preventDefault(); event.stopImmediatePropagation();
+      void confirmAction({ title: "Leave without saving?", message: "This story could not be saved. Choose Stay here to export your writing first, or Leave and discard the unsaved edits.", confirmLabel: "Leave & discard", cancelLabel: "Stay here", destructive: true }).then((ok) => {
+        if (!ok) return;
+        discardOnLeave.current = true;
+        bypassed = true;
+        if (target.origin === window.location.origin) {
+          window.history.pushState({}, "", `${target.pathname}${target.search}${target.hash}`);
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        } else {
+          window.location.assign(target.href);
+        }
+        window.setTimeout(() => { bypassed = false; }, 0);
+      });
     };
     document.addEventListener("keydown", key); window.addEventListener("beforeunload", unload);
     document.addEventListener("click", guard, true);

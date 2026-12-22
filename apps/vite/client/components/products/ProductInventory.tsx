@@ -4,6 +4,7 @@ import { dateAfter, displayDate, useRentals, type Product } from "../../lib/rent
 import { dateKey, inventoryUsage, parseDay, shiftDay } from "../../lib/inventory-calendar";
 import { InventoryHoldForm } from "../InventoryHoldForm";
 import { hasUnreturnedGoods, orderReservesOnDate } from "../../lib/inventory-allocation";
+import { confirmAction } from "../ConfirmDialog";
 
 export function ProductInventory({ draft, saved, onChange, invalid, initialDate }: { draft: Product; saved: Product | null; onChange: (product: Product) => void; invalid: string; initialDate?: string }) {
   const { orders, blocks, setBlocks } = useRentals();
@@ -21,8 +22,8 @@ export function ProductInventory({ draft, saved, onChange, invalid, initialDate 
   const selectedBlocks = blocks.filter(block => block.productId === draft.id && selected >= block.start && selected <= block.end);
   const canBlock = !!saved && saved.stock === draft.stock;
   const goMonth = (direction: number) => setMonth(dateKey(new Date(date.getFullYear(), date.getMonth() + direction, 1)));
-  const release = (blockId: string) => {
-    if (!window.confirm("Release this inventory hold? These units may become available for new bookings.")) return;
+  const release = async (blockId: string) => {
+    if (!(await confirmAction({ title: "Release inventory hold?", message: "Release this inventory hold? These units may become available for new bookings.", confirmLabel: "Release hold", destructive: true }))) return;
     const reviewed = blocks.find(block => block.id === blockId);
     try {
       setBlocks(latest => {
@@ -60,7 +61,7 @@ export function ProductInventory({ draft, saved, onChange, invalid, initialDate 
         {selectedUsage.unreturned > 0 && <p className="type-body mt-ds-md text-warning-foreground">{`${selectedUsage.unreturned} allocated units have no saved physical return. Review custody in Reservations before making them available.`}</p>}
         {selectedUsage.excess > 0 && <p role="alert" className="type-caption mt-ds-md flex items-start gap-ds-sm text-destructive"><CircleAlert size={16} className="shrink-0" aria-hidden="true" />{`${selectedUsage.excess} units over capacity. Increase stock or resolve bookings and holds before saving.`}</p>}
         {saved && saved.stock !== draft.stock && <p className="type-caption mt-ds-md text-warning-foreground">Availability previews your unsaved quantity. Save the product to update rental availability.</p>}
-        <ul className="mt-ds-md space-y-ds-sm">{productOrders.map((order, index) => <li key={order.id} className="flex flex-wrap justify-between gap-ds-sm border-t border-border py-ds-md"><div><p className="type-label text-foreground">{order.customer}</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${order.id} · ${order.status}${order.status === "Pending" ? " · Does not reserve stock" : ""}`}</p></div><p className="type-caption text-muted-foreground">{`${order.lines.filter(line => line.productId === draft.id).reduce((sum, line) => sum + line.quantity, 0)} units`}</p></li>)}{selectedBlocks.map((block, index) => <li key={block.id} className="flex items-start justify-between gap-ds-md border-t border-border py-ds-md"><div><p className="type-label flex items-center gap-ds-sm text-foreground"><LockKeyhole size={14} aria-hidden="true" />{block.reason}</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${block.quantity} units · ${displayDate(block.start)} – ${displayDate(block.end)}`}</p></div><button type="button" onClick={() => release(block.id)} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Release hold: ${block.reason}`}><Trash2 size={16} aria-hidden="true" /></button></li>)}</ul>
+        <ul className="mt-ds-md space-y-ds-sm">{productOrders.map((order, index) => <li key={order.id} className="flex flex-wrap justify-between gap-ds-sm border-t border-border py-ds-md"><div><p className="type-label text-foreground">{order.customer}</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${order.id} · ${order.status}${order.status === "Pending" ? " · Does not reserve stock" : ""}`}</p></div><p className="type-caption text-muted-foreground">{`${order.lines.filter(line => line.productId === draft.id).reduce((sum, line) => sum + line.quantity, 0)} units`}</p></li>)}{selectedBlocks.map((block, index) => <li key={block.id} className="flex items-start justify-between gap-ds-md border-t border-border py-ds-md"><div><p className="type-label flex items-center gap-ds-sm text-foreground"><LockKeyhole size={14} aria-hidden="true" />{block.reason}</p><p className="type-caption mt-ds-xs text-muted-foreground">{`${block.quantity} units · ${displayDate(block.start)} – ${displayDate(block.end)}`}</p></div><button type="button" onClick={() => { void release(block.id); }} className="flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Release hold: ${block.reason}`}><Trash2 size={16} aria-hidden="true" /></button></li>)}</ul>
         {!productOrders.length && !selectedBlocks.length && <p className="type-caption mt-ds-md text-muted-foreground">No bookings or holds for this day.</p>}
       </div>
     </section>

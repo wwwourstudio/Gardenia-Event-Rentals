@@ -26,9 +26,13 @@ export default function Intelligence() {
   const content = useRef<HTMLDivElement>(null);
   const [importMessage, setImportMessage] = useState("");
   const switchView = (next: View) => {
-    if (next === view || !window.dispatchEvent(new Event("gardenia:before-jepa-navigation", { cancelable: true }))) return;
-    setParams(next === "operations" ? {} : { view: next }, { replace: true, preventScrollReset: true });
-    requestAnimationFrame(() => content.current?.focus({ preventScroll: true }));
+    if (next === view) return;
+    const proceed = () => {
+      setParams(next === "operations" ? {} : { view: next }, { replace: true, preventScrollReset: true });
+      requestAnimationFrame(() => content.current?.focus({ preventScroll: true }));
+    };
+    if (!window.dispatchEvent(new CustomEvent("gardenia:before-jepa-navigation", { cancelable: true, detail: { proceed } }))) return;
+    proceed();
   };
 
   return <main id="owner-main" className="owner-page min-h-screen bg-background px-ds-md py-ds-xl text-foreground sm:px-ds-lg lg:p-ds-2xl">

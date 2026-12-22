@@ -10,6 +10,7 @@ import { useUnsavedWork } from "../../lib/use-unsaved-work";
 import { AtelierBoardContents } from "./AtelierBoardContents";
 import { AtelierBoardRefinements } from "./AtelierBoardRefinements";
 import { WebsitePhoto } from "../../lib/website-photography";
+import { confirmAction } from "../ConfirmDialog";
 
 export function AtelierDesignBoard() {
   const edit = useGardeniaEdit();
@@ -25,12 +26,12 @@ export function AtelierDesignBoard() {
   const stale = !!board && board.signature !== atelierInputSignature(input);
   useUnsavedWork(dirty, "This design board has unsaved edits. Stay to save or download it, or leave and discard those edits?");
   const fail = (failure: unknown) => { setError(failure instanceof Error ? failure.message : "That action could not be completed. Your board is kept here."); setNotice(""); };
-  const generate = () => {
+  const generate = async () => {
     setError(""); setNotice("");
     if (edit.atelierDraftError || (rentals.eventDate && !isEventDate(rentals.eventDate)) || (rentals.eventPlan.guests && !isGuestCount(rentals.eventPlan.guests, 10000))) {
       setError("Review and save the event details above before generating a board. Leave an undecided date or guest count blank."); return;
     }
-    if (dirty && !window.confirm("Generate a new board? Save or download your current board first if you want to keep its unsaved edits.")) return;
+    if (dirty && !(await confirmAction({ title: "Generate a new board?", message: "Generate a new board? Save or download your current board first if you want to keep its unsaved edits.", confirmLabel: "Generate new", cancelLabel: "Keep editing", destructive: true }))) return;
     setBoard(generateAtelierBoard(input)); setDirty(true); setSavedId("");
     setNotice("Your design draft is ready. Select the rental references you like, then save or continue to your inquiry.");
   };
@@ -69,14 +70,15 @@ export function AtelierDesignBoard() {
   return <section id="atelier-design-board" aria-labelledby="atelier-board-heading" className="mt-ds-2xl border border-border bg-background">
     <header className="flex flex-wrap items-end justify-between gap-ds-lg border-b border-border bg-secondary p-ds-lg lg:p-ds-xl">
       <div className="min-w-0 max-w-2xl"><p className="type-label text-muted-foreground">02 / YOUR DESIGN BOARD</p><h2 id="atelier-board-heading" tabIndex={-1} className="type-heading mt-ds-sm">Bring it <em>together.</em></h2><p className="type-body mt-ds-md text-muted-foreground">A mood, a palette and pieces to make it yours.</p></div>
-      <button type="button" onClick={generate} className="ds-button ds-button-primary min-h-12 gap-ds-sm whitespace-normal"><Sparkles size={17} aria-hidden="true" /><span>{board ? "Create another direction" : "Create my board"}</span></button>
+      <button type="button" onClick={() => { void generate(); }} className="ds-button ds-button-primary min-h-12 gap-ds-sm whitespace-normal"><Sparkles size={17} aria-hidden="true" /><span>{board ? "Create another direction" : "Create my board"}</span></button>
     </header>
     <div className="p-ds-lg lg:p-ds-xl">
       <p className="type-caption mb-ds-lg max-w-prose text-muted-foreground">Prototype draft from styling rules and catalog matches, not image generation. Studio review required.</p>
       {activity.boards.length > 0 && <div className="ds-field mb-ds-lg max-w-xl"><label htmlFor="atelier-saved-boards" className="ds-field-label">Reopen a saved board · this browser only</label><select id="atelier-saved-boards" value={savedId} className="ds-input type-body min-h-12 w-full" onChange={event => {
         const next = activity.boards.find(item => item.id === event.target.value); if (!next) return;
-        if (dirty && !window.confirm("Discard unsaved changes and open this saved snapshot?")) return;
-        setBoard(next); setSavedId(next.id); setDirty(false); setError(""); setNotice("Saved snapshot opened. Continuing to inquiry uses this board’s event details, not any newer details above.");
+        const openSnapshot = () => { setBoard(next); setSavedId(next.id); setDirty(false); setError(""); setNotice("Saved snapshot opened. Continuing to inquiry uses this board’s event details, not any newer details above."); };
+        if (!dirty) { openSnapshot(); return; }
+        void confirmAction({ title: "Discard unsaved changes?", message: "Discard unsaved changes and open this saved snapshot?", confirmLabel: "Open snapshot", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) openSnapshot(); });
       }}><option value="">Choose a saved board</option>{activity.boards.map((item, index) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></div>}
       {stale && <div role="status" className="mb-ds-lg border-l-2 border-input bg-secondary p-ds-md"><p className="type-body">This board is a snapshot of earlier event details or selections.</p><p className="type-caption mt-ds-sm text-muted-foreground">Generate a new direction to use your latest inputs, or continue with the snapshot shown below.</p></div>}
       {board ? <>

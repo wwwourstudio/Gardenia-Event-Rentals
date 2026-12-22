@@ -8,6 +8,7 @@ import { ContactInquiryAside } from "./ContactSections";
 import { fieldFeedback, focusPublicField, isContactEmail, isEventDate, isGuestCount, isOptionalPhone, type PublicFieldIssues } from "../lib/public-validation";
 import { useUnsavedWork } from "../lib/use-unsaved-work";
 import { rentalInquiryReasons } from "../lib/rental-pricing";
+import { confirmAction } from "./ConfirmDialog";
 
 type InquiryFields = {
   name: string; email: string; phone: string; service: string;
@@ -119,10 +120,10 @@ export function ContactInquiry() {
     } catch { setSaveMessage("Couldn’t save. Your details are here; continue to review or copy."); }
   }
 
-  function restoreDraft() {
+  async function restoreDraft() {
     const saved = readSavedInquiry();
     if (!saved) { setSavedAvailable(false); setSaveMessage("The saved draft is no longer available."); return; }
-    if (unsaved && !window.confirm("Replace your current unsaved inquiry with the saved device draft?")) return;
+    if (unsaved && !(await confirmAction("Replace your current unsaved inquiry with the saved device draft?"))) return;
     setFields(saved.fields);
     setEventDate(saved.date);
     setAddress(saved.venue);

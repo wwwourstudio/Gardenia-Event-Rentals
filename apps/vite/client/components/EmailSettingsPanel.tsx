@@ -3,6 +3,7 @@ import { Check, Download, Eye, LoaderCircle, Mail, Send, ShieldCheck } from "luc
 import { useRentals } from "../lib/rental-store";
 import { sendStudioNotification, validFormEndpoint, type Connections } from "../lib/notifications";
 import { defaultEmailPreferences, emailPreferences, renderEmail, templateNames, unknownEmailTokens, validEmail, type EmailPreferences, type EmailTemplateId } from "../lib/email-settings";
+import { confirmAction } from "./ConfirmDialog";
 
 export function EmailSettingsPanel() {
   const { connections, setConnections, setNotifications } = useRentals();
@@ -94,7 +95,7 @@ export function EmailSettingsPanel() {
             <div className="ds-field mt-ds-lg"><label htmlFor={`${id}-subject`} className="ds-field-label">Subject</label><input id={`${id}-subject`} required maxLength={200} value={template.subject} onChange={event => updateTemplate({ subject: event.target.value })} className="ds-input min-h-12" /></div>
             <div className="ds-field mt-ds-md"><label htmlFor={`${id}-body`} className="ds-field-label">Message body</label><textarea id={`${id}-body`} required rows={9} maxLength={6000} value={template.body} onChange={event => updateTemplate({ body: event.target.value })} className="ds-input" /><p className="type-caption text-muted-foreground">Keep the message variable to include the event details.</p></div>
             <p className="type-caption mt-ds-md text-muted-foreground">Supported variables</p><p className="type-caption mt-ds-xs break-words"><code>{"{{name}} · {{email}} · {{reference}} · {{message}} · {{studio_name}} · {{reply_to}}"}</code></p>
-            <button type="button" className="type-caption mt-ds-md min-h-11 underline" onClick={() => { if (window.confirm("Restore this template’s original subject and message?")) updateTemplate({ ...defaultEmailPreferences.templates[templateId] }); }}>Restore this template</button>
+            <button type="button" className="type-caption mt-ds-md min-h-11 underline" onClick={() => { void confirmAction("Restore this template’s original subject and message?").then(confirmed => { if (confirmed) updateTemplate({ ...defaultEmailPreferences.templates[templateId] }); }); }}>Restore this template</button>
           </aside>
         </div>
         <div className="mt-ds-xl flex flex-wrap items-center gap-ds-md border-y border-border py-ds-lg"><button type="submit" className="ds-button ds-button-primary min-h-12 gap-ds-sm"><Check size={16} />Save email settings</button><button type="button" onClick={download} className="ds-button ds-button-secondary min-h-12 gap-ds-sm"><Download size={16} />Export configuration</button><span className="type-caption text-muted-foreground">{dirty ? "Unsaved changes" : "Settings match this device’s saved configuration"}</span></div>

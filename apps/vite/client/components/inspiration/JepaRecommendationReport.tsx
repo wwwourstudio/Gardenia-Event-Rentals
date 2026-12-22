@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, X } from "lucide-react";
 import { useBrowserJepa } from "../../lib/browser-jepa";
 import { useUnsavedWork } from "../../lib/use-unsaved-work";
+import { confirmAction } from "../ConfirmDialog";
 
 export function JepaRecommendationReport() {
   const model = useBrowserJepa();
@@ -14,7 +15,10 @@ export function JepaRecommendationReport() {
   const submitted = useRef(false);
   const dirty = !!reportTarget && !done && !!(reason || note.trim());
   useUnsavedWork(dirty, "Leave this recommendation report? Your reason and note have not been added to the local queue.");
-  const close = () => { if (!dirty || window.confirm("Discard this unsubmitted recommendation report?")) setReportTarget(null); };
+  const close = () => {
+    if (!dirty) { setReportTarget(null); return; }
+    void confirmAction({ title: "Discard report?", message: "Discard this unsubmitted recommendation report?", confirmLabel: "Discard report", cancelLabel: "Keep editing", destructive: true }).then((ok) => { if (ok) setReportTarget(null); });
+  };
   useEffect(() => {
     if (!reportTarget) return;
     const previous = document.activeElement as HTMLElement | null;

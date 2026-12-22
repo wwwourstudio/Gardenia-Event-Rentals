@@ -9,6 +9,7 @@ import { StudioPagination } from "../components/dashboard/StudioPagination";
 import { galleryCover, galleryPhotos, useGallery, type GalleryAlbum } from "../lib/gallery-store";
 import { mergeAlbumEdit, validateAlbumPublication, visibleGalleryPhotoCount } from "../lib/gallery-editing";
 import { photographSource } from "../lib/photograph-key";
+import { confirmAction } from "../components/ConfirmDialog";
 
 export default function GalleryManager() {
   const { albums, entries, publicAlbums, categories, loading, saving, error, commitLibrary } = useGallery();
@@ -47,27 +48,39 @@ export default function GalleryManager() {
 
   useEffect(() => {
     if (!dirty) return;
+    let bypassed = false;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     const guard = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (bypassed || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       const target = new URL(anchor.href);
       if (target.pathname === location.pathname && target.search === location.search) return;
-      if (!window.confirm("Discard unsaved gallery or photograph changes?")) { event.preventDefault(); event.stopImmediatePropagation(); }
+      event.preventDefault(); event.stopImmediatePropagation();
+      void confirmAction({ title: "Discard unsaved changes?", message: "Discard unsaved gallery or photograph changes?", confirmLabel: "Discard changes", cancelLabel: "Stay here", destructive: true }).then((ok) => {
+        if (!ok) return;
+        bypassed = true;
+        if (target.origin === location.origin) {
+          window.history.pushState({}, "", `${target.pathname}${target.search}${target.hash}`);
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        } else {
+          window.location.assign(target.href);
+        }
+        window.setTimeout(() => { bypassed = false; }, 0);
+      });
     };
     window.addEventListener("beforeunload", warn); document.addEventListener("click", guard, true);
     return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", guard, true); };
   }, [dirty]);
-  const canLeave = () => !dirty || window.confirm("Discard unsaved gallery or photograph changes?");
-  const open = (id?: string) => {
-    if (blocked || !canLeave()) return;
+  const canLeave = () => !dirty ? Promise.resolve(true) : confirmAction({ title: "Discard unsaved changes?", message: "Discard unsaved gallery or photograph changes?", confirmLabel: "Discard changes", cancelLabel: "Stay here", destructive: true });
+  const open = async (id?: string) => {
+    if (blocked || !(await canLeave())) return;
     setMetadataDirty(false); setPhotoDirty(false); setUploadDirty(false); setUploadOpen(false); setCreating(null); setActionError(""); setNotice("");
     setParams(previous => { const next = new URLSearchParams(previous); if (id) next.set("gallery", id); else next.delete("gallery"); return next; });
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
-  const create = () => {
-    if (blocked || !canLeave()) return;
+  const create = async () => {
+    if (blocked || !(await canLeave())) return;
     setMetadataDirty(false); setPhotoDirty(false); setUploadDirty(false); setUploadOpen(false); setActionError(""); setNotice("");
     setCreating({ id: crypto.randomUUID(), title: "", category: "Weddings", description: "", coverId: "", published: false });
   };
@@ -102,7 +115,7 @@ export default function GalleryManager() {
   const removeAlbum = async () => {
     if (!active || blocked) return;
     const count = galleryPhotos(active, entries).length;
-    if (!window.confirm(`Permanently delete “${active.title}” and all ${count} of its photos from this browser? This cannot be undone.${dirty ? " Unsaved edits or prepared uploads will also be discarded." : ""}`)) return;
+    if (!(await confirmAction({ title: "Delete gallery?", message: `Permanently delete “${active.title}” and all ${count} of its photos from this browser? This cannot be undone.${dirty ? " Unsaved edits or prepared uploads will also be discarded." : ""}`, confirmLabel: "Delete gallery", destructive: true }))) return;
     setActionError("");
     try {
       await commitLibrary(current => {
@@ -119,15 +132,15 @@ export default function GalleryManager() {
 
   return <main id="owner-main" className="owner-page min-h-screen bg-muted/30 px-ds-md py-ds-xl font-body text-foreground sm:px-ds-lg lg:p-ds-2xl">
     <div className="flex w-full min-w-0 flex-col gap-ds-xl">
-      {(active || creating) && <button type="button" disabled={blocked} onClick={() => open()} className="type-label inline-flex min-h-11 self-start items-center gap-ds-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={16} aria-hidden="true" />All galleries</button>}
+      {(active || creating) && <button type="button" disabled={blocked} onClick={() => { void open(); }} className="type-label inline-flex min-h-11 self-start items-center gap-ds-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={16} aria-hidden="true" />All galleries</button>}
       <header className="owner-page-header flex flex-wrap items-end justify-between gap-ds-lg">
         <div className="min-w-0"><p className="type-caption mb-ds-md flex items-center gap-ds-sm text-muted-foreground"><Images size={16} strokeWidth={1.4} aria-hidden="true" />COLLECTION & CONTENT / GALLERIES</p><h1 className="owner-page-title break-words">{creating ? "New gallery" : active ? active.title : "Galleries"}</h1><p className="type-body mt-ds-sm max-w-3xl text-muted-foreground">{active ? "Manage this gallery’s cover, description and photos. Preview your changes before sharing." : "Organize your portfolio by occasion or collection. Manage covers, photos and visibility in one place."}</p></div>
-        <div className="owner-actions flex flex-wrap gap-ds-sm"><Link to="/dashboard/website" className="ds-button ds-button-secondary min-h-12 bg-card">Website & publishing</Link><Link to={active ? `/gallery/${active.id}?preview=1&studioPreview=1` : "/gallery?studioPreview=1"} target="_blank" rel="noopener noreferrer" className="ds-button ds-button-secondary min-h-12 gap-ds-sm bg-card">{active ? "Preview gallery" : "Preview saved galleries"}<ArrowUpRight size={16} aria-hidden="true" /></Link>{!active && !creating && <><button type="button" disabled={blocked} onClick={create} className="ds-button ds-button-secondary min-h-12 gap-ds-sm"><Plus size={17} aria-hidden="true" />New gallery</button><button type="button" disabled={blocked} onClick={showUpload} aria-expanded={uploadOpen} aria-controls="gallery-upload-tools" className="ds-button ds-button-primary min-h-12 gap-ds-sm"><Images size={17} aria-hidden="true" />Upload photographs</button></>}</div>
+        <div className="owner-actions flex flex-wrap gap-ds-sm"><Link to="/dashboard/website" className="ds-button ds-button-secondary min-h-12 bg-card">Website & publishing</Link><Link to={active ? `/gallery/${active.id}?preview=1&studioPreview=1` : "/gallery?studioPreview=1"} target="_blank" rel="noopener noreferrer" className="ds-button ds-button-secondary min-h-12 gap-ds-sm bg-card">{active ? "Preview gallery" : "Preview saved galleries"}<ArrowUpRight size={16} aria-hidden="true" /></Link>{!active && !creating && <><button type="button" disabled={blocked} onClick={() => { void create(); }} className="ds-button ds-button-secondary min-h-12 gap-ds-sm"><Plus size={17} aria-hidden="true" />New gallery</button><button type="button" disabled={blocked} onClick={showUpload} aria-expanded={uploadOpen} aria-controls="gallery-upload-tools" className="ds-button ds-button-primary min-h-12 gap-ds-sm"><Images size={17} aria-hidden="true" />Upload photographs</button></>}</div>
       </header>
       <aside className="flex items-start gap-ds-md border border-border bg-secondary p-ds-lg" aria-label="Gallery storage information"><HardDrive size={20} strokeWidth={1.4} className="shrink-0 text-muted-foreground" aria-hidden="true" /><div><p className="type-label">Saved here. Connected to your website preview.</p><p className="type-caption mt-ds-xs max-w-5xl text-muted-foreground">Saved covers, descriptions, order and visibility update open Studio previews on this device. Use Website & publishing to prepare a public release for all visitors. Hidden collections and photos are excluded. Clearing site data removes browser-only edits.</p></div></aside>
       {error && <p role="alert" className="type-body border border-destructive bg-card p-ds-lg text-destructive">{error}</p>}
       {actionError && <p role="alert" className="type-body border border-destructive bg-card p-ds-lg text-destructive">{actionError}</p>}
-      {!loading && !error && params.get("gallery") && !active && !creating && <section aria-label="Gallery link unavailable" className="flex flex-wrap items-center justify-between gap-ds-md border border-border bg-warning p-ds-lg"><p role="status" className="type-body max-w-2xl text-warning-foreground">This gallery link is not in this browser’s library. Your other galleries are listed below.</p><button type="button" onClick={() => open()} disabled={blocked} className="ds-button ds-button-secondary">Return to all galleries</button></section>}
+      {!loading && !error && params.get("gallery") && !active && !creating && <section aria-label="Gallery link unavailable" className="flex flex-wrap items-center justify-between gap-ds-md border border-border bg-warning p-ds-lg"><p role="status" className="type-body max-w-2xl text-warning-foreground">This gallery link is not in this browser’s library. Your other galleries are listed below.</p><button type="button" onClick={() => { void open(); }} disabled={blocked} className="ds-button ds-button-secondary">Return to all galleries</button></section>}
       {active && !savedActive && <p role="alert" className="type-body border border-destructive bg-card p-ds-lg text-destructive">This gallery was removed in another tab. Edits in the open forms are retained here, but can’t be saved to a deleted gallery. Copy any text you need before returning to the library.</p>}
       {notice && <p role="status" className="type-body border border-border bg-success p-ds-lg text-success-foreground">{notice}</p>}
       {loading ? <p role="status" className="type-body py-ds-xl text-muted-foreground">Loading your galleries…</p> : creating ? <GalleryAlbumEditor key={creating.id} album={creating} entries={[]} categories={categories} disabled={blocked} creating onSave={saveAlbum} onDirtyChange={setMetadataDirty} /> : active ? <>
@@ -150,7 +163,7 @@ export default function GalleryManager() {
           <div className="ds-field lg:col-span-3"><label htmlFor="owner-gallery-visibility" className="ds-field-label">Visibility</label><select id="owner-gallery-visibility" className="ds-input min-h-12" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All galleries</option><option value="visible">Visible galleries</option><option value="hidden">Draft / empty galleries</option></select></div>
         </section>
         <div className="flex flex-wrap items-center justify-between gap-ds-md"><div><h2 id="gallery-library-heading" tabIndex={-1} className="type-label text-xl focus-visible:outline-2 focus-visible:outline-ring">Gallery library</h2><p role="status" className="type-caption mt-ds-xs text-muted-foreground">{`${filtered.length} of ${albums.length} galleries · Open a gallery to manage its photos`}</p></div>{filteredMode && <button type="button" onClick={reset} className="type-label inline-flex min-h-11 items-center gap-ds-sm"><X size={15} aria-hidden="true" />Clear filters</button>}</div>
-        {!filtered.length && <section className="border border-dashed border-border bg-card p-ds-2xl text-center"><FolderOpen size={32} strokeWidth={1} className="mx-auto text-muted-foreground" aria-hidden="true" /><h2 className="type-body mt-ds-lg font-semibold">{albums.length ? "No matching galleries" : "A new home for your occasions"}</h2><p className="type-body mt-ds-sm text-muted-foreground">{albums.length ? "Try a different name, category or visibility filter." : "Create your first gallery, then add its cover and photos."}</p><button type="button" disabled={blocked} onClick={albums.length ? reset : create} className="ds-button ds-button-primary mt-ds-lg min-h-12">{albums.length ? "Clear filters" : "Create your first gallery"}</button></section>}
+        {!filtered.length && <section className="border border-dashed border-border bg-card p-ds-2xl text-center"><FolderOpen size={32} strokeWidth={1} className="mx-auto text-muted-foreground" aria-hidden="true" /><h2 className="type-body mt-ds-lg font-semibold">{albums.length ? "No matching galleries" : "A new home for your occasions"}</h2><p className="type-body mt-ds-sm text-muted-foreground">{albums.length ? "Try a different name, category or visibility filter." : "Create your first gallery, then add its cover and photos."}</p><button type="button" disabled={blocked} onClick={albums.length ? reset : () => { void create(); }} className="ds-button ds-button-primary mt-ds-lg min-h-12">{albums.length ? "Clear filters" : "Create your first gallery"}</button></section>}
         <section aria-label="Your galleries" className="owner-gallery-library grid gap-ds-xl md:grid-cols-2 2xl:grid-cols-3">
           {visibleAlbums.map((album, index) => {
             const photos = galleryPhotos(album, entries).map(photo => ({ ...photo, image: photographSource(photo.image) })); const cover = galleryCover(album, photos); const shown = publicAlbums.some(item => item.id === album.id); const previews = photos.filter(item => item.id !== cover?.id).slice(0, 3);
@@ -158,7 +171,7 @@ export default function GalleryManager() {
             const visibleCount = visibleGalleryPhotoCount(album.id, entries);
             const position = albums.findIndex(item => item.id === album.id);
             return <article key={album.id} className={cn("min-w-0 overflow-hidden border border-border bg-card", album.className)}>
-              <button type="button" disabled={blocked} onClick={() => open(album.id)} className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" aria-label={`Manage ${album.title}`}>{cover ? <img key={cover.image} src={cover.image} alt={cover.alt || album.title} loading="lazy" className="h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} /> : <FolderOpen size={36} strokeWidth={1} className="text-muted-foreground" aria-hidden="true" />}</button>
+              <button type="button" disabled={blocked} onClick={() => { void open(album.id); }} className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-muted focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2" aria-label={`Manage ${album.title}`}>{cover ? <img key={cover.image} src={cover.image} alt={cover.alt || album.title} loading="lazy" className="h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} /> : <FolderOpen size={36} strokeWidth={1} className="text-muted-foreground" aria-hidden="true" />}</button>
               <div className="grid grid-cols-3 gap-ds-xs border-b border-border bg-background p-ds-xs" aria-hidden="true">{previews.length ? previews.map((photo, photoIndex) => <div key={photo.id} className="aspect-[3/1] overflow-hidden bg-muted"><img src={photo.image} alt="" loading="lazy" className="h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} /></div>) : <p className="type-caption col-span-3 px-ds-sm py-ds-sm text-muted-foreground">Add photos inside this gallery</p>}</div>
               <div className="p-ds-lg">
                 <div className="flex flex-wrap items-center justify-between gap-ds-sm"><span className="type-caption text-muted-foreground">{album.category}</span><span data-visible={shown} className="type-caption bg-secondary px-ds-sm py-ds-xs text-secondary-foreground data-[visible=true]:bg-success data-[visible=true]:text-success-foreground">{visibilityLabel}</span></div>
@@ -166,7 +179,7 @@ export default function GalleryManager() {
                 <p className="type-caption mt-ds-sm text-muted-foreground">{`${photos.length} photos · ${visibleCount} distinct photos marked visible`}</p>
                 {album.published && !shown && <p className="type-body mt-ds-sm text-muted-foreground">Add or show more photographs: the public preview needs ten gallery images plus a separate cover.</p>}
                 <p className="type-body mt-ds-md line-clamp-2 text-muted-foreground">{album.description || "Add a description to introduce this gallery."}</p>
-                <div className="mt-ds-xl flex flex-wrap items-center justify-between gap-ds-sm border-t border-border pt-ds-lg"><button type="button" disabled={blocked} onClick={() => open(album.id)} className="ds-button ds-button-primary min-h-12 gap-ds-sm">Manage gallery<ArrowUpRight size={15} aria-hidden="true" /></button><div className="flex gap-ds-xs"><button type="button" disabled={blocked || filteredMode || position === 0} onClick={() => { void reorder(album.id, -1); }} className="ds-button ds-button-secondary size-11 p-0" aria-label={`Move ${album.title} earlier`} title="Move gallery earlier"><ArrowUp size={15} aria-hidden="true" /></button><button type="button" disabled={blocked || filteredMode || position === albums.length - 1} onClick={() => { void reorder(album.id, 1); }} className="ds-button ds-button-secondary size-11 p-0" aria-label={`Move ${album.title} later`} title="Move gallery later"><ArrowDown size={15} aria-hidden="true" /></button></div></div>
+                <div className="mt-ds-xl flex flex-wrap items-center justify-between gap-ds-sm border-t border-border pt-ds-lg"><button type="button" disabled={blocked} onClick={() => { void open(album.id); }} className="ds-button ds-button-primary min-h-12 gap-ds-sm">Manage gallery<ArrowUpRight size={15} aria-hidden="true" /></button><div className="flex gap-ds-xs"><button type="button" disabled={blocked || filteredMode || position === 0} onClick={() => { void reorder(album.id, -1); }} className="ds-button ds-button-secondary size-11 p-0" aria-label={`Move ${album.title} earlier`} title="Move gallery earlier"><ArrowUp size={15} aria-hidden="true" /></button><button type="button" disabled={blocked || filteredMode || position === albums.length - 1} onClick={() => { void reorder(album.id, 1); }} className="ds-button ds-button-secondary size-11 p-0" aria-label={`Move ${album.title} later`} title="Move gallery later"><ArrowDown size={15} aria-hidden="true" /></button></div></div>
               </div>
             </article>;
           })}

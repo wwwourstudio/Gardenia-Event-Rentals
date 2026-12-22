@@ -4,6 +4,7 @@ import type { ClientRecord, StudioMessage } from "../../lib/studio-data";
 import { validEmail } from "../../lib/email-settings";
 import { dashboardSaveError, useDashboardForm } from "../../lib/use-dashboard-form";
 import { DashboardFieldError, DashboardFormFeedback } from "./DashboardFormFeedback";
+import { confirmAction } from "../ConfirmDialog";
 
 export function EmailDraftEditor({ entry, existing, clients, onSave, onClose, onSent, onDirtyChange, onBusyChange }: {
   entry: StudioMessage; existing: boolean; clients: ClientRecord[]; onSave: (message: StudioMessage, expected: StudioMessage | null) => Promise<void>;
@@ -55,7 +56,7 @@ export function EmailDraftEditor({ entry, existing, clients, onSave, onClose, on
     finally { handoffLock.current = false; }
   };
   const markSent = async () => {
-    if (form.pending || !validate(true) || !window.confirm("Confirm you sent this message in your email app. This only updates the studio record; delivery is not verified.")) return;
+    if (form.pending || !validate(true) || !(await confirmAction("Confirm you sent this message in your email app. This only updates the studio record; delivery is not verified."))) return;
     if (await persist({ ...draft, folder: "Sent", status: "Manually marked sent", date: new Date().toISOString() }, "Marked as sent by you. Delivery has not been verified.")) onSent();
   };
   return <form noValidate onSubmit={save} onChangeCapture={form.editing} aria-busy={form.pending} className="space-y-ds-lg">

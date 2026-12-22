@@ -4,6 +4,7 @@ import type { ClientRecord } from "../../lib/studio-data";
 import { validEmail } from "../../lib/email-settings";
 import { useDashboardForm, validDashboardDate } from "../../lib/use-dashboard-form";
 import { DashboardFieldError, DashboardFormFeedback } from "./DashboardFormFeedback";
+import { confirmAction } from "../ConfirmDialog";
 
 export function ClientDetailsForm({ client, clients, onSave, onClose }: { client: ClientRecord; clients: ClientRecord[]; onSave: (value: ClientRecord, expected: ClientRecord | null) => Promise<void>; onClose: () => void }) {
   const [draft, setDraft] = useState(client);
@@ -28,7 +29,11 @@ export function ClientDetailsForm({ client, clients, onSave, onClose }: { client
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const close = () => { if (!feedback.pending && (!dirty || window.confirm("Discard the unsaved changes to this client?"))) onClose(); };
+  const close = () => {
+    if (feedback.pending) return;
+    if (!dirty) { onClose(); return; }
+    void confirmAction("Discard the unsaved changes to this client?").then(confirmed => { if (confirmed) onClose(); });
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault(); if (feedback.pending) return;
     const email = draft.email.trim().toLowerCase();

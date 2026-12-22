@@ -1,60 +1,74 @@
+import { lazy, Suspense } from "react"
 import { ThemeProvider } from "next-themes"
 import { Navigate, useLocation } from "react-router-dom"
 import { BrowserRouter, Route, Routes } from "./lib/router"
 import Index from "./pages/Index"
-import NotFound from "./pages/NotFound"
 import { RentalProvider } from "./lib/rental-store"
 import { StoreLayout } from "./components/StoreLayout"
-import { OwnerLayout } from "./components/OwnerLayout"
-import Rentals from "./pages/Rentals"
-import Checkout from "./pages/Checkout"
-import Dashboard from "./pages/Dashboard"
-import Products from "./pages/Products"
-import Categories from "./pages/Categories"
-import Orders from "./pages/Orders"
-import StudioSettings from "./pages/StudioSettings"
-import About from "./pages/About"
-import Services from "./pages/Services"
-import Gallery from "./pages/Gallery"
-import GalleryAlbum from "./pages/GalleryAlbum"
-import Contact from "./pages/Contact"
-import RequestQuote from "./pages/RequestQuote"
-import RentalProduct from "./pages/RentalProduct"
-import RentalQuote from "./pages/RentalQuote"
-import CustomPieces from "./pages/CustomPieces"
-import Inventory from "./pages/Inventory"
-import Clients from "./pages/Clients"
-import EmailCenter from "./pages/EmailCenter"
-import Analytics from "./pages/Analytics"
-import Database from "./pages/Database"
 import { StudioProvider } from "./lib/studio-store"
 import { PageSeo } from "./components/PageSeo"
 import { MotionExperience } from "./components/motion/MotionExperience"
-import GalleryManager from "./pages/GalleryManager"
 import { GalleryProvider } from "./lib/gallery-store"
-import QuoteRequests from "./pages/QuoteRequests"
-import Inspiration from "./pages/Inspiration"
-import EventPlanner from "./pages/EventPlanner"
 import { GardeniaEditProvider } from "./lib/gardenia-edit"
 import { JournalProvider } from "./lib/journal-store"
-import Journal from "./pages/Journal"
-import JournalArticle from "./pages/JournalArticle"
-import JournalManager from "./pages/JournalManager"
-import JournalEditor from "./pages/JournalEditor"
-import Intelligence from "./pages/Intelligence"
 import { CompassProvider } from "./components/compass/CompassProvider"
 import { CompassPanel } from "./components/compass/CompassPanel"
-import Connections from "./pages/Connections"
 import { GalleryCurationProvider } from "./lib/gallery-curation"
-import CompassTools from "./pages/CompassTools"
 import { ModalViewport } from "./components/ModalViewport"
 import { BrowserJepaProvider } from "./lib/browser-jepa"
 import { GalleryAutomationProvider } from "./lib/gallery-automation-context"
 import { WebsitePhotographyProvider } from "./lib/website-photography"
 import { PublicWebsiteProvider } from "./lib/public-website"
-import Website from "./pages/Website"
-import StudioNotFound from "./pages/StudioNotFound"
-import StudioAtelier from "./pages/StudioAtelier"
+import { ConfirmDialogProvider } from "./components/ConfirmDialog"
+
+// Secondary public routes
+const About = lazy(() => import("./pages/About"))
+const Services = lazy(() => import("./pages/Services"))
+const Gallery = lazy(() => import("./pages/Gallery"))
+const GalleryAlbum = lazy(() => import("./pages/GalleryAlbum"))
+const Inspiration = lazy(() => import("./pages/Inspiration"))
+const Journal = lazy(() => import("./pages/Journal"))
+const JournalArticle = lazy(() => import("./pages/JournalArticle"))
+const EventPlanner = lazy(() => import("./pages/EventPlanner"))
+const CompassTools = lazy(() => import("./pages/CompassTools"))
+const Contact = lazy(() => import("./pages/Contact"))
+const RequestQuote = lazy(() => import("./pages/RequestQuote"))
+const Rentals = lazy(() => import("./pages/Rentals"))
+const RentalProduct = lazy(() => import("./pages/RentalProduct"))
+const RentalQuote = lazy(() => import("./pages/RentalQuote"))
+const CustomPieces = lazy(() => import("./pages/CustomPieces"))
+const Checkout = lazy(() => import("./pages/Checkout"))
+const NotFound = lazy(() => import("./pages/NotFound"))
+
+// Owner studio layout & pages (split completely from public initial bundle)
+const OwnerLayout = lazy(() => import("./components/OwnerLayout").then(module => ({ default: module.OwnerLayout })))
+const Dashboard = lazy(() => import("./pages/Dashboard"))
+const Products = lazy(() => import("./pages/Products"))
+const Categories = lazy(() => import("./pages/Categories"))
+const GalleryManager = lazy(() => import("./pages/GalleryManager"))
+const Website = lazy(() => import("./pages/Website"))
+const JournalManager = lazy(() => import("./pages/JournalManager"))
+const JournalEditor = lazy(() => import("./pages/JournalEditor"))
+const Inventory = lazy(() => import("./pages/Inventory"))
+const Orders = lazy(() => import("./pages/Orders"))
+const QuoteRequests = lazy(() => import("./pages/QuoteRequests"))
+const StudioSettings = lazy(() => import("./pages/StudioSettings"))
+const Connections = lazy(() => import("./pages/Connections"))
+const Clients = lazy(() => import("./pages/Clients"))
+const EmailCenter = lazy(() => import("./pages/EmailCenter"))
+const Analytics = lazy(() => import("./pages/Analytics"))
+const StudioAtelier = lazy(() => import("./pages/StudioAtelier"))
+const Intelligence = lazy(() => import("./pages/Intelligence"))
+const Database = lazy(() => import("./pages/Database"))
+const StudioNotFound = lazy(() => import("./pages/StudioNotFound"))
+
+function RouteFallback() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[60vh] items-center justify-center bg-background px-ds-lg py-ds-2xl">
+      <p className="type-caption tracking-widest text-muted-foreground">LOADING GARDENIA…</p>
+    </div>
+  )
+}
 
 function LegacyJournalIndex() {
   const location = useLocation()
@@ -64,11 +78,12 @@ function LegacyJournalIndex() {
 export default function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+      <ConfirmDialogProvider>
       <ModalViewport />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <PublicWebsiteProvider>
-        <RentalProvider>
         <StudioProvider>
+        <RentalProvider>
         <GalleryProvider>
         <JournalProvider>
         <BrowserJepaProvider>
@@ -79,6 +94,7 @@ export default function App() {
         <CompassProvider>
         <PageSeo />
         <MotionExperience>
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route element={<StoreLayout />}>
           <Route path="/" element={<Index />} />
@@ -125,6 +141,7 @@ export default function App() {
             <Route path="*" element={<StudioNotFound />} />
           </Route>
         </Routes>
+        </Suspense>
         <CompassPanel />
         </MotionExperience>
         </CompassProvider>
@@ -135,10 +152,11 @@ export default function App() {
         </BrowserJepaProvider>
         </JournalProvider>
         </GalleryProvider>
-        </StudioProvider>
         </RentalProvider>
+        </StudioProvider>
         </PublicWebsiteProvider>
       </BrowserRouter>
+      </ConfirmDialogProvider>
     </ThemeProvider>
   )
 }

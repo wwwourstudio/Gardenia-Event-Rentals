@@ -1,5 +1,4 @@
 import type { GalleryAlbum, GalleryEntry } from "./gallery-store";
-import { describeGalleryImage } from "./gallery-caption";
 
 export function readablePhotoName(value: string): string {
   if (/^(?:untitled|unnamed|image|photo(?:graph)?|img|dsc|pxl)(?:\s|\d|$)/i.test(value.trim())) return "";
@@ -45,7 +44,11 @@ export async function preparePhotoDetails(photo: GalleryEntry, options: { album?
   let method: "vision" | "filename" | "metadata" | "context" = photo.automation?.detailsState === "vision" ? "vision" : "metadata";
   let issue = "";
   if (!description) {
-    try { description = sentence(await describeGalleryImage(photo.image, options.onProgress)); method = "vision"; }
+    try {
+      const { describeGalleryImage } = await import("./gallery-caption");
+      description = sentence(await describeGalleryImage(photo.image, options.onProgress));
+      method = "vision";
+    }
     catch (error) {
       issue = error instanceof Error ? error.message : "Visual descriptions are unavailable.";
       // A context fallback is explicitly marked, never passed off as pixel recognition.

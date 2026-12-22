@@ -84,7 +84,7 @@ export default function Clients() {
           <thead><tr><th scope="col">Client</th><th scope="col">Contact details</th><th scope="col">Event</th><th scope="col">Stage</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{visibleClients.map((client, index) => <tr key={client.id} data-client-id={client.id} data-stage={client.stage}>
             <td><button type="button" onClick={() => setDraft(client)} className="type-label min-h-11 text-left underline-offset-4 hover:underline">{client.name}</button><p className="type-caption mt-ds-xs text-muted-foreground">{client.username || "No username added"}</p>{client.sample && <span className="type-caption text-warning-foreground">Example contact</span>}</td>
-            <td><a href={`mailto:${client.email}`} className="type-body hover:underline">{client.email}</a><p className="type-caption mt-ds-xs text-muted-foreground">{client.phone || "Phone not provided"}</p></td>
+            <td><a href={`mailto:${encodeURIComponent(client.email.trim())}`} className="type-body hover:underline">{client.email}</a><p className="type-caption mt-ds-xs text-muted-foreground">{client.phone || "Phone not provided"}</p></td>
             <td><p className="type-body">{client.eventDate ? displayDate(client.eventDate) : "Date to be decided"}</p><p className="type-caption mt-ds-xs text-muted-foreground">{client.venue || "Venue to be decided"}</p></td>
             <td><span className="type-caption whitespace-nowrap border border-border px-ds-sm py-ds-xs">{client.stage}</span></td>
             <td><button type="button" onClick={() => navigate(`/dashboard/email?to=${encodeURIComponent(client.email)}&name=${encodeURIComponent(client.name)}`)} aria-label={`Write to ${client.name}`} className="ds-button ds-button-secondary size-11"><Mail size={17} aria-hidden="true" /></button></td>
@@ -109,7 +109,7 @@ export default function Clients() {
             <div><dt className="type-caption text-muted-foreground">Event date</dt><dd className="type-body">{client.eventDate ? displayDate(client.eventDate) : "Date to be decided"}</dd></div>
             <div><dt className="type-caption text-muted-foreground">Venue</dt><dd className="type-body">{client.venue || "Venue to be decided"}</dd></div>
           </dl>
-          <a href={`mailto:${client.email}`} className="type-body flex min-h-11 items-center break-all underline underline-offset-4">{client.email}</a>
+          <a href={`mailto:${encodeURIComponent(client.email.trim())}`} className="type-body flex min-h-11 items-center break-all underline underline-offset-4">{client.email}</a>
           {client.phone && <a href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} className="type-body flex min-h-11 items-center underline underline-offset-4">{client.phone}</a>}
           <div className="mt-ds-md grid grid-cols-2 gap-ds-sm">
             <button type="button" onClick={() => setDraft(client)} className="ds-button ds-button-secondary min-h-12">Edit details</button>

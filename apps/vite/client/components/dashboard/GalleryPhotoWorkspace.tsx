@@ -9,6 +9,7 @@ import { galleryPhotos, useGallery, type GalleryAlbum, type GalleryEntry } from 
 import { useGalleryAutomation } from "../../lib/gallery-automation-context";
 import { galleryVisibilityImpact, mergePhotoEdit, photoEditFields, visibleGalleryPhotoCount } from "../../lib/gallery-editing";
 import { MIN_GALLERY_LIBRARY_PHOTOS, photographKey, photographSource } from "../../lib/photograph-key";
+import { confirmAction } from "../ConfirmDialog";
 
 type Props = { album: GalleryAlbum; disabled: boolean; onDirtyChange: (dirty: boolean) => void };
 
@@ -36,8 +37,8 @@ export function GalleryPhotoWorkspace({ album, disabled, onDirtyChange }: Props)
   useEffect(() => { setPage(1); }, [query, status, pageSize]);
   const reorderEnabled = !disabled && !query.trim() && status === "all";
   useEffect(() => { onDirtyChange(dirty || uploadDirty); return () => onDirtyChange(false); }, [dirty, uploadDirty, onDirtyChange]);
-  const select = (id: string | null) => {
-    if (disabled || (dirty && !window.confirm("Discard unsaved photograph changes?"))) return;
+  const select = async (id: string | null) => {
+    if (disabled || (dirty && !(await confirmAction({ title: "Discard photograph changes?", message: "Discard unsaved photograph changes?", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true })))) return;
     setDirty(false); setSelectedId(id);
     if (id) requestAnimationFrame(() => { anchor.current?.focus({ preventScroll: true }); if (window.matchMedia("(max-width: 1279px)").matches) anchor.current?.scrollIntoView({ block: "start" }); });
   };
@@ -48,7 +49,7 @@ export function GalleryPhotoWorkspace({ album, disabled, onDirtyChange }: Props)
   };
   const save = async (item: GalleryEntry, baseline: GalleryEntry) => {
     const impacted = galleryVisibilityImpact(albums, entries, entries.map(photo => photo.id === item.id ? item : photo));
-    if (impacted.length && !window.confirm(`This change leaves “${impacted.map(value => value.title).join("”, “")}” below ten gallery photos plus its separate cover. It will no longer appear in the public gallery preview until enough photos are visible. Continue?`)) throw new Error("Change not saved. Your photo edits are retained.");
+    if (impacted.length && !(await confirmAction({ title: "Hide gallery from preview?", message: `This change leaves “${impacted.map(value => value.title).join("”, “")}” below ten gallery photos plus its separate cover. It will no longer appear in the public gallery preview until enough photos are visible. Continue?`, confirmLabel: "Continue saving" }))) throw new Error("Change not saved. Your photo edits are retained.");
     let saved = item;
     await commitLibrary(current => {
       const latest = current.entries.find(photo => photo.id === item.id);
@@ -66,7 +67,7 @@ export function GalleryPhotoWorkspace({ album, disabled, onDirtyChange }: Props)
   };
   const remove = async (item: GalleryEntry) => {
     const impacted = galleryVisibilityImpact(albums, entries, entries.filter(photo => photo.id !== item.id));
-    if (!window.confirm(`Permanently remove “${item.title}” from this gallery? This cannot be undone.${impacted.length ? " This leaves the gallery below ten photographs plus a separate cover, so it will disappear from the public preview until more photos are visible." : ""}`)) return;
+    if (!(await confirmAction({ title: "Remove photograph?", message: `Permanently remove “${item.title}” from this gallery? This cannot be undone.${impacted.length ? " This leaves the gallery below ten photographs plus a separate cover, so it will disappear from the public preview until more photos are visible." : ""}`, confirmLabel: "Remove photo", destructive: true }))) return;
     await commitLibrary(current => {
       const latest = current.entries.find(photo => photo.id === item.id);
       if (!latest || photoEditFields.some(key => latest[key] !== item[key])) throw new Error("This photograph changed or moved. Review its saved version before deleting; nothing was removed.");

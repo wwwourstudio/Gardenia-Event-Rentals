@@ -11,11 +11,13 @@ import { dateAfter, useRentals } from "../lib/rental-store";
 import { useStudio } from "../lib/studio-store";
 import { useUnsavedWork } from "../lib/use-unsaved-work";
 import { useQueryOverlay } from "../lib/use-query-overlay";
+import { confirmAction } from "../components/ConfirmDialog";
 
 export default function QuoteRequests() {
   const requests = useQuoteRequests();
   const { orders, products } = useRentals();
-  const { messages } = useStudio();
+  const studio = useStudio();
+  const { messages } = studio;
   const [params, setParams] = useSearchParams();
   const [requestId, setRequestParam] = useQueryOverlay("request");
   const selectedId = requestId ?? "";
@@ -61,9 +63,9 @@ export default function QuoteRequests() {
     setFilters(previous => ({ ...previous, ...patch })); setPage(1);
     if (patch.stage !== undefined) setParams(previous => { const next = new URLSearchParams(previous); if (patch.stage === "All") next.delete("stage"); else next.set("stage", patch.stage!); return next; }, { replace: true, preventScrollReset: true });
   };
-  const select = (id: string) => {
+  const select = async (id: string) => {
     if (id === selectedId) { document.getElementById("quote-detail-title")?.focus(); return; }
-    if (dirty && !window.confirm("Discard unsaved internal notes and open this request?")) return;
+    if (dirty && !(await confirmAction({ title: "Discard unsaved notes?", message: "Discard unsaved internal notes and open this request?", confirmLabel: "Open request", cancelLabel: "Keep editing", destructive: true }))) return;
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDirty(false); setRequestParam(id);
     window.requestAnimationFrame(() => {
@@ -72,8 +74,8 @@ export default function QuoteRequests() {
       heading?.scrollIntoView({ block: "nearest", behavior: "auto" });
     });
   };
-  const close = () => {
-    if (dirty && !window.confirm("Discard unsaved internal notes and close this request?")) return;
+  const close = async () => {
+    if (dirty && !(await confirmAction({ title: "Discard unsaved notes?", message: "Discard unsaved internal notes and close this request?", confirmLabel: "Close request", cancelLabel: "Keep editing", destructive: true }))) return;
     setRequestParam(""); setDirty(false);
     const trigger = returnFocus.current;
     window.requestAnimationFrame(() => {
@@ -83,14 +85,19 @@ export default function QuoteRequests() {
       } else document.getElementById("quote-request-search")?.focus();
     });
   };
-  const update = (patch: Partial<Pick<QuoteRequest, "stage" | "internalNotes" | "archived">>) => {
+  const update = async (patch: Partial<Pick<QuoteRequest, "stage" | "internalNotes" | "archived">>) => {
     if (!selected) return false;
     if (patch.archived !== undefined) {
       const prompt = patch.archived ? "Archive this request? Its details and history will be kept. This will not cancel a booking or notify the client." : "Restore this request to the active inbox?";
-      if (!window.confirm(`${prompt}${dirty ? " Unsaved internal notes will be discarded." : ""}`)) return false;
+      if (!(await confirmAction({ title: patch.archived ? "Archive request?" : "Restore request?", message: `${prompt}${dirty ? " Unsaved internal notes will be discarded." : ""}`, confirmLabel: patch.archived ? "Archive request" : "Restore request", destructive: patch.archived }))) return false;
     }
     try {
       updateQuoteRequest(selected.id, patch, selected.updated);
+      if (studio.user && studio.cloud) {
+        void studio.syncQuoteToCloud({ ...selected, ...patch, updated: new Date().toISOString() }).catch(() => {
+          /* Local quote update succeeded; user can retry cloud sync in Data & access. */
+        });
+      }
       setFeedback({ error: false, message: patch.internalNotes !== undefined ? `Internal notes saved for ${selected.id}.` : patch.archived !== undefined ? `${selected.id} ${patch.archived ? "archived" : "restored"}.` : `Studio status updated for ${selected.id}. No email has been sent.` });
       if (patch.archived !== undefined) { setRequestParam(""); setDirty(false); returnFocus.current?.focus({ preventScroll: true }); }
       return true;

@@ -1,67 +1,198 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Cloud, Copy, Database as DatabaseIcon, ExternalLink, LockKeyhole, LogOut } from "lucide-react";
+import { Cloud, Check, ExternalLink, LockKeyhole, LogIn, LogOut, RefreshCw, Upload } from "lucide-react";
 import { useStudio } from "../lib/studio-store";
-import { emptyCloudConfig } from "../lib/studio-data";
 import { useDashboardForm } from "../lib/use-dashboard-form";
-import { DashboardFieldError, DashboardFormFeedback } from "../components/dashboard/DashboardFormFeedback";
-import { CustomerAccessSetup } from "../components/dashboard/CustomerAccessSetup";
-import { useUnsavedWork } from "../lib/use-unsaved-work";
+import { DashboardFormFeedback } from "../components/dashboard/DashboardFormFeedback";
+import { confirmAction } from "../components/ConfirmDialog";
 
 export default function Database() {
   const studio = useStudio();
-  const [draft, setDraft] = useState(studio.config ?? emptyCloudConfig);
-  const [editing, setEditing] = useState(!studio.config);
-  const form = useDashboardForm();
-  const connection = useDashboardForm();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(studio.config ?? emptyCloudConfig);
-  const busy = form.pending || connection.pending;
-  const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /owners/{ownerId}/{collectionName}/{recordId} {\n      allow read, write: if request.auth != null\n        && request.auth.uid == '${studio.user?.uid ?? "REPLACE_WITH_OWNER_UID_AFTER_SIGN_IN"}'\n        && ownerId == request.auth.uid\n        && request.auth.token.email_verified == true\n        && collectionName in ['clients', 'messages'];\n    }\n  }\n}`;
-  useUnsavedWork(dirty, "Leave Data & access and discard the unsaved public configuration? Choose Cancel to return and save it first.");
-  const save = async (event: FormEvent) => {
-    event.preventDefault(); if (busy) return;
-    const next = { apiKey: draft.apiKey.trim(), authDomain: draft.authDomain.trim(), projectId: draft.projectId.trim(), appId: draft.appId.trim() };
-    if (!form.validate({
-      "firebase-project": !/^[a-z][a-z0-9-]{3,28}[a-z0-9]$/.test(next.projectId) ? "Copy the 6–30 character Project ID from Firebase web app settings." : "",
-      "firebase-key": !/^[A-Za-z0-9_-]{20,}$/.test(next.apiKey) ? "Enter the public Firebase web API key, not a private or service-account key." : "",
-      "firebase-domain": !/^[a-z0-9-]+\.firebaseapp\.com$/.test(next.authDomain) ? "Enter the auth domain, such as your-project.firebaseapp.com, without https://." : "",
-      "firebase-app": !/^1:\d+:web:[a-zA-Z0-9]+$/.test(next.appId) ? "Copy the web App ID in the format 1:…:web:… from Firebase." : "",
-    })) return;
-    await form.run(() => { studio.configure(next); setDraft(next); setEditing(false); }, "Public configuration saved on this browser. This does not verify database access. Sign in and publish the owner-only Firestore rules before adding real data.");
+  const feedback = useDashboardForm();
+  const [syncCount, setSyncCount] = useState<number | null>(null);
+
+  const signIn = async () => {
+    await feedback.run(async () => {
+      await studio.login();
+    }, "Signed in with Google. Your private studio records are now syncing.");
   };
-  const discard = () => { if (busy || dirty && !window.confirm("Discard the unsaved Firebase configuration changes?")) return; setDraft(studio.config ?? emptyCloudConfig); setEditing(!studio.config); form.reset(); };
-  const disconnect = async () => {
-    if (busy || !window.confirm("Disconnect this browser? Cloud records stay in Firebase. Device-local mode is not private; do not use it for sensitive client data.")) return;
-    await connection.run(async () => { await studio.logout(); studio.configure(null); setDraft(emptyCloudConfig); setEditing(true); form.reset(); }, "Disconnected on this browser. Cloud records have not been deleted.");
+
+  const signOut = async () => {
+    if (
+      !(await confirmAction({
+        title: "Sign out of studio?",
+        message: "Sign out of this browser? Your synced cloud records remain safe in Firestore.",
+        confirmLabel: "Sign out",
+        cancelLabel: "Stay signed in",
+      }))
+    ) {
+      return;
+    }
+    await feedback.run(async () => {
+      await studio.logout();
+    }, "Signed out on this browser.");
   };
-  return <main className="owner-page owner-data-page min-h-screen bg-background p-ds-lg lg:p-ds-2xl">
-    <p className="type-caption mb-ds-sm text-muted-foreground">STUDIO SETTINGS / STORAGE & SECURITY</p>
-    <header className="owner-page-header flex flex-wrap items-end justify-between gap-ds-lg"><div><h1 className="owner-page-title">Data & access</h1><p className="type-body mt-ds-md max-w-2xl text-muted-foreground">Connect a Google Firebase database for private client records and correspondence, protected by Firebase Authentication and owner-only access rules.</p></div><span className="type-caption flex items-center gap-ds-sm border border-border bg-secondary px-ds-lg py-ds-md"><Cloud size={17} aria-hidden="true" /><span>{studio.user && !studio.error ? "Signed in · check rules before real data" : studio.config ? "Configured · connection required" : "Not connected · device-local mode"}</span></span></header>
-    <div className="mt-ds-xl space-y-ds-md"><DashboardFormFeedback form={form} /><DashboardFormFeedback form={connection} />{studio.error && <p role="alert" className="type-body border border-destructive p-ds-lg text-destructive">{studio.error}</p>}</div>
-    <div className="owner-data-grid mt-ds-xl grid items-start gap-ds-xl xl:grid-cols-[1.15fr_1fr]">
-      <div className="space-y-ds-xl">
-        <section className="border border-border p-ds-xl"><h2 className="type-label flex items-center gap-ds-md"><DatabaseIcon size={19} aria-hidden="true" />01 / Public Firebase configuration</h2><p className="type-body mt-ds-md text-muted-foreground">In Firebase Console, register a web app and copy its four public config values. These identify the project; they are not administrator credentials. All four fields are required.</p>
-          {editing ? <form noValidate onSubmit={save} onChangeCapture={form.editing} aria-busy={form.pending} className="mt-ds-xl space-y-ds-lg">
-            <fieldset disabled={busy} className="grid gap-ds-lg"><legend className="sr-only">Public Firebase web app configuration</legend>
-              <div className="ds-field"><label className="ds-field-label" htmlFor="firebase-project">Project ID *</label><input id="firebase-project" required maxLength={30} autoComplete="off" spellCheck={false} className="ds-input min-h-12" placeholder="your-firebase-project" value={draft.projectId} onChange={event => setDraft({ ...draft, projectId: event.target.value })} {...form.field("firebase-project")} /><DashboardFieldError id="firebase-project" errors={form.errors} /></div>
-              <div className="ds-field"><label className="ds-field-label" htmlFor="firebase-key">Public web API key *</label><input id="firebase-key" required autoComplete="off" spellCheck={false} className="ds-input min-h-12" placeholder="Public Firebase web API key only" value={draft.apiKey} onChange={event => setDraft({ ...draft, apiKey: event.target.value })} {...form.field("firebase-key")} /><DashboardFieldError id="firebase-key" errors={form.errors} /></div>
-              <div className="ds-field"><label className="ds-field-label" htmlFor="firebase-domain">Auth domain *</label><input id="firebase-domain" required autoComplete="off" spellCheck={false} className="ds-input min-h-12" placeholder="your-project.firebaseapp.com" value={draft.authDomain} onChange={event => setDraft({ ...draft, authDomain: event.target.value })} {...form.field("firebase-domain")} /><DashboardFieldError id="firebase-domain" errors={form.errors} /></div>
-              <div className="ds-field"><label className="ds-field-label" htmlFor="firebase-app">App ID *</label><input id="firebase-app" required autoComplete="off" spellCheck={false} className="ds-input min-h-12" placeholder="1:…:web:…" value={draft.appId} onChange={event => setDraft({ ...draft, appId: event.target.value })} {...form.field("firebase-app")} /><DashboardFieldError id="firebase-app" errors={form.errors} /></div>
-            </fieldset>
-            <div className="flex flex-wrap gap-ds-sm"><button disabled={busy || !dirty} className="ds-button ds-button-primary min-h-12">{form.pending ? "Saving configuration…" : "Save public configuration"}</button><button type="button" onClick={discard} disabled={busy || !dirty && !studio.config} className="ds-button ds-button-secondary min-h-12">Discard changes</button></div><p className="type-caption text-muted-foreground" role="status">{dirty ? "Unsaved configuration changes" : "No unsaved changes"}</p>
-          </form> : <div className="mt-ds-xl border border-border bg-secondary p-ds-lg"><p className="type-label">{studio.config?.projectId}</p><p className="type-caption mt-ds-sm text-muted-foreground">{studio.config?.authDomain}</p><button disabled={busy} className="ds-button ds-button-secondary mt-ds-lg min-h-11" onClick={() => { setDraft(studio.config ?? emptyCloudConfig); setEditing(true); form.reset(); }}>Edit configuration</button></div>}
-        </section>
-        <section className="border border-border p-ds-xl"><h2 className="type-label flex items-center gap-ds-md"><LockKeyhole size={19} aria-hidden="true" />02 / Sign in as the studio owner</h2><p className="type-body mt-ds-md text-muted-foreground">Enable Google in Firebase Authentication. Add this app’s domain to Authentication → Settings → Authorized domains:</p><code className="type-body mt-ds-md block break-all border border-border bg-secondary p-ds-md">{window.location.hostname}</code>
-          {studio.user ? <div className="mt-ds-xl"><p className="type-label">{studio.user.email}</p><p className="type-caption mt-ds-sm break-all text-muted-foreground">{studio.user.uid}</p><Link to="/dashboard/connections" className="ds-button ds-button-secondary mt-ds-md min-h-12">Manage connected account</Link></div> : <Link to="/dashboard/connections" onClick={event => { if (dirty) { event.preventDefault(); form.validate({ "firebase-project": "Save or discard your configuration draft before opening Connections." }); } }} className="ds-button ds-button-primary mt-ds-xl min-h-12">Open Google connection</Link>}
-          <p className="type-caption mt-ds-lg text-muted-foreground">{dirty ? "Save or discard the configuration draft before signing in." : !studio.config ? "Save the public configuration to enable sign-in." : "This authenticates your Firebase workspace. It does not grant Gmail or Google Sheets access."}</p>
-        </section>
+
+  const uploadLocal = async () => {
+    if (
+      !(await confirmAction({
+        title: "Sync device records to cloud?",
+        message: "Upload your saved device-local clients, drafts, and quote requests into your private Firestore workspace?",
+        confirmLabel: "Upload to cloud",
+      }))
+    ) {
+      return;
+    }
+    await feedback.run(async () => {
+      const count = await studio.importLocalToCloud();
+      setSyncCount(count);
+    }, "Device records synced to your private Firestore database.");
+  };
+
+  return (
+    <main className="owner-page min-h-screen bg-background px-ds-md py-ds-xl sm:px-ds-lg lg:p-ds-2xl">
+      <div className="mx-auto max-w-5xl space-y-ds-xl">
+        <header className="owner-page-header flex flex-wrap items-end justify-between gap-ds-lg border-b border-border pb-ds-xl">
+          <div>
+            <p className="type-caption text-muted-foreground">Studio settings · Data &amp; access</p>
+            <h1 className="owner-page-title mt-ds-sm">Cloud sync &amp; access</h1>
+            <p className="type-body mt-ds-md max-w-2xl text-muted-foreground">
+              Private client contacts, correspondence drafts, and quote requests sync across devices through Google sign-in and owner-only Firestore security rules.
+            </p>
+          </div>
+          <div className="flex items-center gap-ds-sm border border-border bg-secondary px-ds-md py-ds-sm">
+            <Cloud size={16} aria-hidden="true" />
+            <span className="type-caption whitespace-nowrap">
+              {studio.authInitializing
+                ? "Checking session…"
+                : !studio.user
+                  ? "Sign-in required"
+                  : studio.isOffline
+                    ? studio.pendingSyncCount > 0
+                      ? `Offline · ${studio.pendingSyncCount} queued`
+                      : "Offline · Cached"
+                    : studio.pendingSyncCount > 0
+                      ? `Syncing ${studio.pendingSyncCount} pending…`
+                      : studio.fromCache
+                        ? "Connected · Cached"
+                        : "Connected · Live sync"}
+            </span>
+          </div>
+        </header>
+
+        <DashboardFormFeedback form={feedback} />
+        {studio.error && (
+          <p role="alert" className="type-body border border-destructive p-ds-lg text-destructive">
+            {studio.error}
+          </p>
+        )}
+
+        <div className="grid gap-ds-xl lg:grid-cols-2">
+          <section className="border border-border bg-card p-ds-xl">
+            <h2 className="type-label flex items-center gap-ds-sm">
+              <LockKeyhole size={18} aria-hidden="true" />
+              Studio owner account
+            </h2>
+            {studio.user ? (
+              <div className="mt-ds-lg space-y-ds-md">
+                <div>
+                  <p className="type-label">{studio.user.displayName || "Studio Owner"}</p>
+                  <p className="type-body text-muted-foreground">{studio.user.email}</p>
+                </div>
+                <p className="type-caption text-muted-foreground tabular-nums">
+                  {`${studio.clients.length} clients · ${studio.messages.length} messages · ${studio.syncedQuotes.length} quotes · ${studio.syncedProducts.length} rentals · ${studio.syncedBlocks.length} holds · ${studio.syncedOrders.length} bookings`}
+                </p>
+                <div className="flex flex-wrap gap-ds-sm pt-ds-sm">
+                  <button
+                    type="button"
+                    disabled={feedback.pending}
+                    onClick={() => void uploadLocal()}
+                    className="ds-button ds-button-primary min-h-11 gap-ds-sm whitespace-nowrap"
+                  >
+                    <Upload size={15} aria-hidden="true" />
+                    Sync local records
+                  </button>
+                  <button
+                    type="button"
+                    disabled={feedback.pending}
+                    onClick={studio.retryConnection}
+                    className="ds-button ds-button-secondary min-h-11 gap-ds-sm whitespace-nowrap"
+                  >
+                    <RefreshCw size={15} aria-hidden="true" />
+                    Refresh sync
+                  </button>
+                  <button
+                    type="button"
+                    disabled={feedback.pending}
+                    onClick={() => void signOut()}
+                    className="ds-button ds-button-secondary min-h-11 gap-ds-sm whitespace-nowrap"
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+                {syncCount !== null && (
+                  <p role="status" className="type-caption text-muted-foreground">
+                    {syncCount === 0
+                      ? "No unsynced device-local records were found."
+                      : `Uploaded ${syncCount} local records into your Firestore workspace.`}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="mt-ds-lg space-y-ds-md">
+                <p className="type-body text-muted-foreground">
+                  Sign in with Google to unlock private studio records and keep them synchronized across browsers.
+                </p>
+                <button
+                  type="button"
+                  disabled={feedback.pending || studio.authInitializing}
+                  onClick={() => void signIn()}
+                  className="ds-button ds-button-primary min-h-12 gap-ds-sm whitespace-nowrap"
+                >
+                  <LogIn size={16} aria-hidden="true" />
+                  {feedback.pending ? "Opening Google sign-in…" : "Sign in with Google"}
+                </button>
+              </div>
+            )}
+          </section>
+
+          <section className="border border-border bg-secondary/40 p-ds-xl">
+            <h2 className="type-label flex items-center gap-ds-sm">
+              <Check size={18} aria-hidden="true" />
+              Database &amp; security
+            </h2>
+            <dl className="mt-ds-lg space-y-ds-md">
+              <div className="flex items-baseline justify-between gap-ds-md border-b border-border pb-ds-sm">
+                <dt className="type-caption text-muted-foreground">Project</dt>
+                <dd className="type-caption font-mono">{studio.config?.projectId || "Provisioned"}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-ds-md border-b border-border pb-ds-sm">
+                <dt className="type-caption text-muted-foreground">Access control</dt>
+                <dd className="type-caption">Owner-only verified email rules</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-ds-md border-b border-border pb-ds-sm">
+                <dt className="type-caption text-muted-foreground">Synced collections</dt>
+                <dd className="type-caption">Clients, messages, quotes, rentals, holds, bookings</dd>
+              </div>
+            </dl>
+            <div className="mt-ds-xl flex flex-wrap gap-ds-md">
+              <Link to="/dashboard/clients" className="ds-button ds-button-secondary min-h-11 whitespace-nowrap">
+                Open client book
+              </Link>
+              <a
+                href={`https://console.firebase.google.com/project/${studio.config?.projectId || ""}/firestore`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ds-button ds-button-secondary min-h-11 gap-ds-sm whitespace-nowrap"
+              >
+                Firebase Console
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+        </div>
       </div>
-      <div className="space-y-ds-xl">
-        <CustomerAccessSetup />
-        <section className="border border-border p-ds-xl"><h2 className="type-label">03 / Lock down the database</h2><p className="type-body mt-ds-md text-muted-foreground">Create Cloud Firestore in production mode. After signing in above, publish these rules in Firestore → Rules. Only your account can access its client and message collections; all other access is denied.</p><pre className="mt-ds-lg overflow-x-auto border border-border bg-secondary p-ds-lg"><code className="type-caption">{rules}</code></pre><button className="ds-button ds-button-secondary mt-ds-md min-h-11 gap-ds-sm" disabled={!studio.user || busy} onClick={() => void connection.run(async () => { if (!navigator.clipboard) throw new Error("Copy is unavailable. Select the rules above manually."); await navigator.clipboard.writeText(rules); }, "Owner-only rules copied. Publish them in Firestore, then return here.")}><Copy size={16} aria-hidden="true" />Copy owner-specific rules</button><p className="type-caption mt-ds-md text-destructive">Never disable access rules or use test mode to fix a permission error. Do not enter real client information until the rules are published and tested.</p></section>
-        <section className="border border-border bg-secondary p-ds-xl"><h2 className="type-label flex items-center gap-ds-sm"><Check size={18} aria-hidden="true" />What syncs — and what doesn’t</h2><ul className="type-body mt-ds-lg space-y-ds-md text-muted-foreground"><li>Clients and email drafts sync across browsers signed in to this Firebase project and owner account.</li><li>Local example data is never automatically uploaded. Import real reservation contacts from the client book.</li><li>Public inquiries use the configured hosted form service, not your private database.</li><li>Rental products, reservations and payment settings remain device-local. This is not a live booking backend.</li><li>Email sending happens in Gmail or your email app, not in Firestore.</li></ul><div className="mt-ds-xl flex flex-wrap gap-ds-md"><Link className="ds-button ds-button-primary min-h-12" to="/dashboard/clients">Open client book</Link><a className="ds-button ds-button-secondary min-h-12 gap-ds-sm" href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console <ExternalLink size={15} aria-hidden="true" /></a></div></section>
-        {studio.config && <button disabled={busy || dirty} className="type-caption min-h-11 underline disabled:cursor-not-allowed disabled:opacity-50" onClick={() => void disconnect()}>Disconnect this browser and return to local mode</button>}
-      </div>
-    </div>
-  </main>;
+    </main>
+  );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { jsPDF } from "jspdf";
 import { ArrowLeft, ArrowRight, Check, CheckCheck, Copy, Download, Mail, Paperclip } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 import { SendStudioRequest } from "./SendStudioRequest";
@@ -79,6 +78,7 @@ export function CustomPiecesForm() {
     exportLock.current = true; setExporting(true); setError("");
     try {
       await new Promise<void>(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
+      const { jsPDF } = await import("jspdf");
       const pdf = new jsPDF();
       pdf.setFont("times", "normal"); pdf.setFontSize(30); pdf.text("GARDENIA", 18, 24);
       pdf.setFont("helvetica", "normal"); pdf.setFontSize(10); pdf.text("CUSTOM DESIGN BRIEF / UNCONFIRMED INQUIRY", 18, 35);

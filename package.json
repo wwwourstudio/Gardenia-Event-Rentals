@@ -17,6 +17,8 @@
     "add:p5": "npm run add:p5 --workspace=apps/vite"
   },
   "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.17.0",
     "prettier": "^3.3.0",
     "turbo": "^2.3.0"
   }

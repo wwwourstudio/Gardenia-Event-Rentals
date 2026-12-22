@@ -3,6 +3,7 @@ import { Download, Upload } from "lucide-react";
 import { downloadAnalyticsFormat, parseAnalyticsCsv, reportsKey, type AnalyticsReport } from "../../lib/analytics-reports";
 import { WorkflowNotice } from "./WorkflowState";
 import { dashboardSaveError } from "../../lib/use-dashboard-form";
+import { confirmAction } from "../ConfirmDialog";
 
 export function AnalyticsImport({ reports, onImported }: { reports: AnalyticsReport[]; onImported: (reports: AnalyticsReport[], id: string) => void }) {
   const [property, setProperty] = useState("");
@@ -21,7 +22,7 @@ export function AnalyticsImport({ reports, onImported }: { reports: AnalyticsRep
     try {
       const rows = parseAnalyticsCsv(await file.text());
       const existing = reports.find(report => report.property.toLowerCase() === property.trim().toLowerCase());
-      if (existing && !window.confirm(`Replace the imported snapshot for ${existing.property}? Reports are replaced, not merged, to avoid double-counting.`)) return;
+      if (existing && !(await confirmAction(`Replace the imported snapshot for ${existing.property}? Reports are replaced, not merged, to avoid double-counting.`))) return;
       const report: AnalyticsReport = { id: existing?.id || crypto.randomUUID(), property: property.trim(), importedAt: new Date().toISOString(), rows };
       const next = [...reports.filter(value => value.id !== report.id), report];
       localStorage.setItem(reportsKey, JSON.stringify(next));

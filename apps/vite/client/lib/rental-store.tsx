@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type SetStateAction } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import { assetPath } from "./assets";
 import { calculateRentalQuote, defaultEventPlan, rentalRate, type EventPlan } from "./quote";
 import { sendStudioNotification, UnconfirmedSubmissionError, type Connections, type NotificationLog, type NotificationPayload } from "./notifications";
@@ -17,6 +17,7 @@ import type { RentalChargePolicy } from "./rental-charge-policy";
 import type { RentalPricingSnapshot } from "./quote";
 import { addInventoryAttachment, applyInventoryReviewRules, inventoryAttachmentProducts, inventoryImportId, inventoryImportKey, publishedAttachmentProducts } from "../data/inventory-sheet";
 import { needsRentalInquiry } from "./rental-pricing";
+import { useStudio } from "./studio-store";
 
 export type PaymentRule = { type: "percent" | "fixed"; value: number };
 export type PriceRule = { id: string; label: string; start: string; end: string; price: number };
@@ -66,6 +67,7 @@ const reviewProduct = (product: Product) => applyInventoryReviewRules(refreshRen
 
 function useRentalState() {
   const { content, useLocalContent } = usePublicWebsite();
+  const studio = useStudio();
   const [storedConnections, setConnections, adoptConnections] = usePreferenceStorage<Connections>(connectionsKey, { formEndpoint: "", attachments: false });
   const connections = useLocalContent ? storedConnections : content?.connections ?? emptyConnections;
   const [notifications, setNotifications] = useStored<NotificationLog[]>("gardenia-notifications-v1", [], saved => Array.isArray(saved) ? saved.filter(entry => !(entry as NotificationLog & { sample?: boolean; demo?: boolean }).sample && !(entry as NotificationLog & { demo?: boolean }).demo) : []);
@@ -97,7 +99,7 @@ function useRentalState() {
   // Studio release records the import so archiving/deletion stays authoritative.
   const releasedProducts = content?.inventoryImports?.includes(inventoryImportId) ? content.products : content ? addInventoryAttachment(content.products).filter(product => product.active) : publishedAttachmentProducts;
   const products = useLocalContent ? storedProducts : releasedProducts.map(applyInventoryReviewRules);
-  const [orders, storeOrders] = useStored<Order[]>("gardenia-orders-v1", [], saved => saved.filter(order => !order.sample));
+  const [orders, storeOrders, adoptOrders] = useStored<Order[]>("gardenia-orders-v1", [], saved => saved.filter(order => !order.sample));
   const [storedSettings, setSettings, adoptSettings] = usePreferenceStorage<Settings>(settingsKey, emptySettings);
   const settings = useLocalContent ? storedSettings : content?.settings ?? emptySettings;
   const [storedCategories, , adoptCategories] = useStored<string[]>(categoriesKey, defaultCategories, saved => Array.isArray(saved) && saved.every(name => typeof name === "string" && !!name.trim()) ? [...new Set(saved)] : defaultCategories);
@@ -136,7 +138,10 @@ function useRentalState() {
     if (nextSettings !== settings) writes.push({ key: settingsKey, expectedRaw: settingsRaw, value: nextSettings });
     commitLocalBatch(writes);
     adoptCategories(nextCategories);
-    if (nextProducts !== products) adoptProducts(nextProducts);
+    if (nextProducts !== products) {
+      adoptProducts(nextProducts);
+      if (studio.user && studio.cloud) void studio.syncProductChanges(storedProducts, nextProducts).catch(() => setNotice("Saved locally. Cloud rental sync could not complete; retry in Data & access."));
+    }
     if (nextSettings !== settings) adoptSettings(nextSettings);
   };
   const addCategory = (input: string) => {
@@ -175,29 +180,122 @@ function useRentalState() {
   const [address, setAddress] = useStored<string>("gardenia-address-v1", "");
   const [eventPlan, setEventPlan] = useStored<EventPlan>("gardenia-event-plan-v1", defaultEventPlan);
   // Orphaned holds need review, not silent deletion during a catalog migration.
-  const [storedBlocks, storeBlocks] = useStored<InventoryBlock[]>("gardenia-inventory-blocks-v1", []);
+  const [storedBlocks, storeBlocks, adoptBlocks] = useStored<InventoryBlock[]>("gardenia-inventory-blocks-v1", []);
   const blocks = useLocalContent ? storedBlocks : content?.blocks ?? emptyBlocks;
+  const latestProductsRef = useRef(storedProducts);
+  const latestBlocksRef = useRef(storedBlocks);
+  const latestOrdersRef = useRef(orders);
+  latestProductsRef.current = storedProducts;
+  latestBlocksRef.current = storedBlocks;
+  latestOrdersRef.current = orders;
+  // Adopt cloud snapshots safely when the owner is signed in. Always compare
+  // against live refs and preserve records with pending offline/in-flight edits.
+  const mergeWithPending = <T extends { id: string }>(incoming: T[], local: T[], pending: Map<string, "set" | "delete">): T[] => {
+    if (pending.size === 0) return incoming;
+    const localById = new Map(local.map(item => [item.id, item]));
+    const result: T[] = [];
+    const seen = new Set<string>();
+    for (const item of incoming) {
+      const pendingOp = pending.get(item.id);
+      if (pendingOp === "delete") continue;
+      if (pendingOp === "set" && localById.has(item.id)) {
+        result.push(localById.get(item.id)!);
+      } else {
+        result.push(item);
+      }
+      seen.add(item.id);
+    }
+    for (const [id, op] of pending) {
+      if (op === "set" && !seen.has(id) && localById.has(id)) {
+        result.unshift(localById.get(id)!);
+      }
+    }
+    return result;
+  };
+  useEffect(() => {
+    if (!studio.user || !studio.cloud || !studio.productsLoaded || studio.syncedProducts.length === 0) return;
+    const current = latestProductsRef.current;
+    const sourceById = new Map(current.filter(item => item.source).map(item => [item.id, item.source]));
+    const incoming = studio.syncedProducts.map(item => {
+      const source = sourceById.get(item.id);
+      return reviewProduct(source ? { ...item, source } : item);
+    });
+    const merged = mergeWithPending(incoming, current, studio.pendingIds.products);
+    if (JSON.stringify(merged) !== JSON.stringify(current)) {
+      try { localStorage.setItem("gardenia-products-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
+      latestProductsRef.current = merged;
+      adoptProducts(merged);
+    }
+  }, [studio.user, studio.cloud, studio.productsLoaded, studio.syncedProducts, studio.pendingIds.products]);
+  useEffect(() => {
+    if (!studio.user || !studio.cloud || !studio.blocksLoaded || studio.syncedBlocks.length === 0) return;
+    const current = latestBlocksRef.current;
+    const merged = mergeWithPending(studio.syncedBlocks, current, studio.pendingIds.blocks);
+    if (JSON.stringify(merged) !== JSON.stringify(current)) {
+      try { localStorage.setItem("gardenia-inventory-blocks-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
+      latestBlocksRef.current = merged;
+      adoptBlocks(merged);
+    }
+  }, [studio.user, studio.cloud, studio.blocksLoaded, studio.syncedBlocks, studio.pendingIds.blocks]);
+  useEffect(() => {
+    if (!studio.user || !studio.cloud || !studio.ordersLoaded || studio.syncedOrders.length === 0) return;
+    const current = latestOrdersRef.current;
+    const merged = mergeWithPending(studio.syncedOrders, current, studio.pendingIds.orders);
+    if (JSON.stringify(merged) !== JSON.stringify(current)) {
+      try { localStorage.setItem("gardenia-orders-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
+      latestOrdersRef.current = merged;
+      adoptOrders(merged);
+    }
+  }, [studio.user, studio.cloud, studio.ordersLoaded, studio.syncedOrders, studio.pendingIds.orders]);
   // Guard every editor, importer and board at the shared write boundary. Read
   // the other local stores again, not just their potentially stale React lists.
-  const setProducts = (change: SetStateAction<Product[]>) => storeProducts(latest => {
-    const next = typeof change === "function" ? change(latest) : change;
-    assertProductChanges(latest, next, readRentalRecords("gardenia-orders-v1", orders), readRentalRecords("gardenia-inventory-blocks-v1", storedBlocks), dateAfter(0));
-    return next;
-  });
-  const setBlocks = (change: SetStateAction<InventoryBlock[]>) => storeBlocks(latest => {
-    const next = typeof change === "function" ? change(latest) : change;
-    assertBlockChanges(latest, next, readRentalRecords("gardenia-products-v1", storedProducts), readRentalRecords("gardenia-orders-v1", orders));
-    return next;
-  });
-  const setOrders = (change: SetStateAction<Order[]>) => storeOrders(latest => {
-    const next = typeof change === "function" ? change(latest) : change;
-    let currentSettings = storedSettings;
-    try { const raw = localStorage.getItem(settingsKey); if (raw !== null) currentSettings = JSON.parse(raw) as Settings; }
-    catch { throw new Error("Saved pricing policies could not be read. Your draft is kept; restore storage before changing a booking."); }
-    assertOrderChanges(latest, next, readRentalRecords("gardenia-products-v1", storedProducts).map(reviewProduct), readRentalRecords("gardenia-inventory-blocks-v1", storedBlocks), currentSettings);
-    return next;
-  });
+  const setProducts = (change: SetStateAction<Product[]>) => {
+    let beforeSnapshot: Product[] = [];
+    let afterSnapshot: Product[] = [];
+    storeProducts(latest => {
+      beforeSnapshot = latest;
+      const next = typeof change === "function" ? change(latest) : change;
+      assertProductChanges(latest, next, readRentalRecords("gardenia-orders-v1", orders), readRentalRecords("gardenia-inventory-blocks-v1", storedBlocks), dateAfter(0));
+      afterSnapshot = next;
+      return next;
+    });
+    if (studio.user && studio.cloud && afterSnapshot !== beforeSnapshot) {
+      void studio.syncProductChanges(beforeSnapshot, afterSnapshot).catch(() => setNotice("Saved locally. Cloud rental sync could not complete; retry in Data & access."));
+    }
+  };
+  const setBlocks = (change: SetStateAction<InventoryBlock[]>) => {
+    let beforeSnapshot: InventoryBlock[] = [];
+    let afterSnapshot: InventoryBlock[] = [];
+    storeBlocks(latest => {
+      beforeSnapshot = latest;
+      const next = typeof change === "function" ? change(latest) : change;
+      assertBlockChanges(latest, next, readRentalRecords("gardenia-products-v1", storedProducts), readRentalRecords("gardenia-orders-v1", orders));
+      afterSnapshot = next;
+      return next;
+    });
+    if (studio.user && studio.cloud && afterSnapshot !== beforeSnapshot) {
+      void studio.syncBlockChanges(beforeSnapshot, afterSnapshot).catch(() => setNotice("Saved locally. Cloud inventory hold sync could not complete; retry in Data & access."));
+    }
+  };
+  const setOrders = (change: SetStateAction<Order[]>) => {
+    let beforeSnapshot: Order[] = [];
+    let afterSnapshot: Order[] = [];
+    storeOrders(latest => {
+      beforeSnapshot = latest;
+      const next = typeof change === "function" ? change(latest) : change;
+      let currentSettings = storedSettings;
+      try { const raw = localStorage.getItem(settingsKey); if (raw !== null) currentSettings = JSON.parse(raw) as Settings; }
+      catch { throw new Error("Saved pricing policies could not be read. Your draft is kept; restore storage before changing a booking."); }
+      assertOrderChanges(latest, next, readRentalRecords("gardenia-products-v1", storedProducts).map(reviewProduct), readRentalRecords("gardenia-inventory-blocks-v1", storedBlocks), currentSettings);
+      afterSnapshot = next;
+      return next;
+    });
+    if (studio.user && studio.cloud && afterSnapshot !== beforeSnapshot) {
+      void studio.syncOrderChanges(beforeSnapshot, afterSnapshot).catch(() => setNotice("Saved locally. Cloud booking sync could not complete; retry in Data & access."));
+    }
+  };
   // Also clean an already-open workspace during hot refresh, not just new sessions.
+  // Keep migration writes device-local so opening the app never triggers cloud writes.
   useEffect(() => {
     try {
       if (localStorage.getItem(inventoryImportKey) !== JSON.stringify(inventoryImportId)) {
@@ -209,9 +307,9 @@ function useRentalState() {
         commitLocalBatch([{ key: "gardenia-products-v1", expectedRaw: raw, value: next }, { key: inventoryImportKey, expectedRaw: localStorage.getItem(inventoryImportKey), value: inventoryImportId }]);
         adoptProducts(next);
       } else {
-        setProducts(latest => removeDemoProducts(latest).map(reviewProduct));
+        storeProducts(latest => removeDemoProducts(latest).map(reviewProduct));
       }
-      setOrders(previous => previous.some(order => order.sample) ? previous.filter(order => !order.sample) : previous);
+      storeOrders(previous => previous.some(order => order.sample) ? previous.filter(order => !order.sample) : previous);
     } catch { setNotice("Saved inventory needs review. No automatic cleanup was applied to the affected records; keep a backup and review them in Studio."); }
   }, []);
   // Keep requested items when switching between preview and deployed releases.

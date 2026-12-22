@@ -3,6 +3,7 @@ import { CreditCard, Mail, Radio } from "lucide-react";
 import { useRentals } from "../lib/rental-store";
 import { EmailSettingsPanel } from "./EmailSettingsPanel";
 import { StripeSetupPanel } from "./StripeSetupPanel";
+import { confirmAction } from "./ConfirmDialog";
 
 export function ConnectionsPanel() {
   const { notifications, setNotifications } = useRentals();
@@ -31,7 +32,7 @@ export function ConnectionsPanel() {
       <div role="tabpanel" id={`${id}-stripe-panel`} aria-labelledby={`${id}-stripe`} hidden={tab !== "stripe"} tabIndex={0} className="ds-tab-panel"><StripeSetupPanel /></div>
       <div role="tabpanel" id={`${id}-email-panel`} aria-labelledby={`${id}-email`} hidden={tab !== "email"} tabIndex={0} className="ds-tab-panel"><EmailSettingsPanel /></div>
       <div role="tabpanel" id={`${id}-activity-panel`} aria-labelledby={`${id}-activity`} hidden={tab !== "activity"} tabIndex={0} className="ds-tab-panel py-ds-lg">
-        <div className="flex flex-wrap items-center justify-between gap-ds-md"><h3 className="type-label">Recent submissions & connection tests</h3><button type="button" disabled={!notifications.length} className="type-caption min-h-11 underline disabled:opacity-50" onClick={() => { if (window.confirm("Clear the local notification log? This does not recall emails or clear the provider’s history.")) setNotifications([]); }}>Clear local log</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-ds-md"><h3 className="type-label">Recent submissions & connection tests</h3><button type="button" disabled={!notifications.length} className="type-caption min-h-11 underline disabled:opacity-50" onClick={() => { void confirmAction("Clear the local notification log? This does not recall emails or clear the provider’s history.").then(confirmed => { if (confirmed) setNotifications([]); }); }}>Clear local log</button></div>
         <p className="type-caption mt-ds-sm text-muted-foreground">Service acceptance is not inbox delivery. This log contains no customer email addresses or message bodies. A pending test after refresh has unknown delivery; check the provider before retrying.</p>
         {!notifications.length ? <p className="type-body my-ds-xl border border-dashed border-border p-ds-xl text-muted-foreground">No submissions yet. Inquiry submissions and real template tests will appear here.</p> : <ul className="mt-ds-lg divide-y divide-border">{notifications.map((entry, index) => <li key={entry.id} className="notification-entry py-ds-lg"><div className="flex flex-wrap justify-between gap-ds-md"><p className="type-label">{`${entry.kind} · ${entry.reference}`}</p><span data-status={entry.state} className="type-caption border border-border bg-secondary px-ds-sm py-ds-xs data-[status=failed]:text-destructive data-[status=accepted]:text-success-foreground">{entry.state === "sending" ? "Pending / delivery unknown" : entry.state === "accepted" ? "Service accepted" : "Not confirmed"}</span></div><p className="type-caption mt-ds-sm text-muted-foreground">{entry.detail}</p><time dateTime={entry.created} className="type-caption mt-ds-sm block text-muted-foreground">{new Date(entry.created).toLocaleString()}</time></li>)}</ul>}
       </div>

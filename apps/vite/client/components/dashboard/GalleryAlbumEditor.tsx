@@ -3,6 +3,7 @@ import { Check, Image, LoaderCircle } from "lucide-react";
 import { galleryCover, galleryPhotos, type GalleryAlbum, type GalleryEntry } from "../../lib/gallery-store";
 import { MIN_GALLERY_LIBRARY_PHOTOS, photographKey, photographSource } from "../../lib/photograph-key";
 import { albumEditFields } from "../../lib/gallery-editing";
+import { confirmAction } from "../ConfirmDialog";
 
 type Props = {
   album: GalleryAlbum;
@@ -58,7 +59,7 @@ export function GalleryAlbumEditor({ album, entries, categories, disabled, creat
   return <section aria-labelledby="album-settings-title" className="border border-border bg-card">
     <div className="border-b border-border px-ds-lg py-ds-md"><h2 id="album-settings-title" className="type-label">{creating ? "Create a gallery" : "Gallery details & cover"}</h2></div>
     <form noValidate onSubmit={save} aria-busy={working} className="p-ds-lg lg:p-ds-xl">
-      {dirty && updatedElsewhere && <aside className="mb-ds-lg border border-border bg-warning p-ds-md"><p className="type-body text-warning-foreground">The saved gallery changed while you were editing. Your edits are kept; saving merges only non-conflicting changes.</p><button type="button" disabled={disabled || working} onClick={() => { if (window.confirm("Discard your unsaved gallery edits and load the saved version?")) { setForm(album); setBaseline(album); setError(""); setNotice(""); } }} className="type-label mt-ds-sm min-h-11 underline underline-offset-4">Reload saved version</button></aside>}
+      {dirty && updatedElsewhere && <aside className="mb-ds-lg border border-border bg-warning p-ds-md"><p className="type-body text-warning-foreground">The saved gallery changed while you were editing. Your edits are kept; saving merges only non-conflicting changes.</p><button type="button" disabled={disabled || working} onClick={() => { void confirmAction("Discard your unsaved gallery edits and load the saved version?").then(confirmed => { if (confirmed) { setForm(album); setBaseline(album); setError(""); setNotice(""); } }); }} className="type-label mt-ds-sm min-h-11 underline underline-offset-4">Reload saved version</button></aside>}
       <fieldset disabled={disabled || working} className="grid min-w-0 gap-ds-xl lg:grid-cols-12">
         <legend className="sr-only">Gallery settings</legend>
         <div className="flex min-w-0 flex-col gap-ds-lg lg:col-span-8">

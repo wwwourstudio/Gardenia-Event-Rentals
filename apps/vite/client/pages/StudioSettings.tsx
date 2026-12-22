@@ -10,6 +10,7 @@ import { validFormEndpoint } from "../lib/notifications";
 import { money, useRentals, type Settings } from "../lib/rental-store";
 import { PricingSettings } from "../components/settings/PricingSettings";
 import { defaultChargePolicy } from "../lib/rental-charge-policy";
+import { confirmAction } from "../components/ConfirmDialog";
 
 const copySettings = (settings: Settings): Settings => ({ ...settings, categoryPayments: { ...settings.categoryPayments }, ...(settings.pricing ? { pricing: { ...settings.pricing, weekendDays: [...settings.pricing.weekendDays] } } : {}) });
 const paymentLabel = (type: string, value: number) => value > 0 ? type === "percent" ? `${value}% of event total` : `${money(value)} fixed minimum` : "Not configured";
@@ -76,14 +77,27 @@ export default function StudioSettings() {
   }, [settings, dirty, conflict]);
   useEffect(() => {
     if (!dirty && !emailDirty && !emailBusy) return;
+    let bypassed = false;
     const protectDraft = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     const protectNavigation = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      if (bypassed || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       const anchor = event.target instanceof Element ? event.target.closest("a[href]") as HTMLAnchorElement | null : null;
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       const destination = new URL(anchor.href, window.location.href);
       if (destination.pathname === window.location.pathname && destination.origin === window.location.origin) return;
-      if (!window.confirm(emailBusy ? "A connection test is still running. Leave Studio Settings?" : "You have unsaved settings. Leave this page and discard your drafts?")) { event.preventDefault(); event.stopPropagation(); }
+      event.preventDefault(); event.stopPropagation();
+      const message = emailBusy ? "A connection test is still running. Leave Studio Settings?" : "You have unsaved settings. Leave this page and discard your drafts?";
+      void confirmAction({ title: "Leave Studio Settings?", message, confirmLabel: "Leave page", cancelLabel: "Stay here", destructive: true }).then((ok) => {
+        if (!ok) return;
+        bypassed = true;
+        if (destination.origin === window.location.origin) {
+          window.history.pushState({}, "", `${destination.pathname}${destination.search}${destination.hash}`);
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        } else {
+          window.location.assign(destination.href);
+        }
+        window.setTimeout(() => { bypassed = false; }, 0);
+      });
     };
     window.addEventListener("beforeunload", protectDraft);
     document.addEventListener("click", protectNavigation, true);
