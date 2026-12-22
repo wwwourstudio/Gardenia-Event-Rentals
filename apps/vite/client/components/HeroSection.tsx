@@ -10,7 +10,7 @@ export function HeroSection() {
   const atmosphere = assigned["home.atmosphere"];
   const detail = assigned["home.detail"];
 
-  return <section aria-labelledby="gardenia-welcome" className="home-stage editorial-shell editorial-shell-wide">
+  return <section aria-labelledby="gardenia-welcome" className="home-stage editorial-shell">
     <div className="home-stage-layout grid items-center gap-ds-2xl lg:grid-cols-12">
       <div className="home-stage-copy min-w-0 lg:col-span-5">
         <p className="type-caption mb-ds-xl flex items-center gap-ds-md text-muted-foreground"><span className="h-px w-12 shrink-0 bg-input" aria-hidden="true" />GARDENIA · DALLAS, TEXAS</p>
