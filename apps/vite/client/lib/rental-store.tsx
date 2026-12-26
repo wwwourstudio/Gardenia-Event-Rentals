@@ -1,3 +1,4 @@
+import { replaceCartQuantity } from "./cart-line-order";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import { assetPath } from "./assets";
 import { calculateRentalQuote, defaultEventPlan, rentalRate, type EventPlan } from "./quote";
@@ -376,11 +377,10 @@ function useRentalState() {
     // that value too, so an addition from another tab cannot exceed the limit.
     try {
       setCart(prev => {
-        const exists = prev.some(line => line.productId === id);
         const next = prev.filter(line => line.productId === id).reduce((sum, line) => sum + line.quantity, 0) + quantity;
         if (!Number.isSafeInteger(next) || next > available(id)) return prev;
         added = true;
-        return exists ? [...prev.filter(line => line.productId !== id), { productId: id, quantity: next }] : [...prev, { productId: id, quantity }];
+        return replaceCartQuantity(prev, id, next);
       });
     } catch { setNotice("Your addition could not be saved because browser storage is unavailable. Your existing quote is kept; free space and try again."); return false; }
     if (!added) { setNotice("This quantity exceeds the current inventory snapshot. Adjust the number or explore another date; nothing is reserved."); return false; }
@@ -403,7 +403,7 @@ function useRentalState() {
       setCart(prev => {
         if (!prev.some(line => line.productId === id)) return prev;
         updated = true;
-        return quantity === 0 ? prev.filter(line => line.productId !== id) : [...prev.filter(line => line.productId !== id), { productId: id, quantity }];
+        return replaceCartQuantity(prev, id, quantity);
       });
     } catch { setNotice("Your quote change could not be saved because browser storage is unavailable. Your previous selections are kept; free space and try again."); return false; }
     return updated;

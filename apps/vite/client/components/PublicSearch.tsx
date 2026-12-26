@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { lockPageScroll } from "../lib/page-scroll-lock";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Search, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import { useRentals } from "../lib/rental-store";
 import { useJournal } from "../lib/journal-store";
 import { useGallery } from "../lib/gallery-store";
@@ -72,8 +72,8 @@ export function PublicSearch({ open, onClose }: { open: boolean; onClose: () => 
   const resetList = () => { if (list.current) list.current.scrollTop = 0; };
   const exploreTerm = (value: string) => { setQuery(value); setScope("all"); resetList(); input.current?.focus(); };
   const guidance = active
-    ? context ? "Shaped by your saved ideas and approved preferences." : "On-device matching of published descriptions."
-    : context ? "Style-based fallback from your saved details." : "Style-based fallback; learned matching is not active.";
+    ? context ? "On-device matching uses your saved ideas and approved preferences." : "On-device matching uses published descriptions."
+    : context ? "Style suggestions use published descriptions and your saved details." : "Style suggestions use published descriptions.";
 
   useEffect(() => {
     if (!open || !dialog.current) return;
@@ -115,7 +115,7 @@ export function PublicSearch({ open, onClose }: { open: boolean; onClose: () => 
       {discovery.suggestions.length > 0 && <div role="group" aria-label="Suggested searches" className="mt-ds-sm flex flex-wrap items-center gap-ds-sm">
         {discovery.suggestions.map((idea, index) => <button key={idea.query} type="button" title={idea.label} onClick={() => exploreTerm(idea.query)} className={`search-prediction ds-button ds-button-secondary ${idea.className}`}><span className="max-w-40 truncate">{idea.label}</span><ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" /></button>)}
       </div>}
-      <p id="public-search-guidance" className="type-caption mt-ds-sm flex items-start gap-ds-sm text-muted-foreground"><Sparkles size={14} aria-hidden="true" className="mt-ds-xs shrink-0" /><span><span className="type-label">JEPA prototype.</span>{` ${guidance}`}</span></p>
+      <p id="public-search-guidance" className="type-caption mt-ds-sm text-muted-foreground">{guidance}</p>
     </div>
     <div className="flex shrink-0 items-center justify-between gap-ds-md px-ds-md pb-ds-xs pt-ds-sm sm:px-ds-lg">
       <p role="status" aria-live="polite" aria-atomic="true" className="type-label text-muted-foreground">{term ? `${results.length} ${results.length === 1 ? "result" : "results"}` : context ? "A few ideas for you" : "Start exploring"}</p>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Info, Link2, Plus } from "lucide-react";
 import { ImageUpload } from "../ImageUpload";
 import type { Product } from "../../lib/rental-store";
+import { publicImageUrl } from "../../lib/image-upload-selection";
 import { studioFrameGeometry, type FrameSpacing } from "../../lib/product-white-frame";
 
 async function prepareStudioFrame(source: string, spacing: FrameSpacing) {
@@ -50,12 +51,11 @@ export function ProductPhotography({ draft, onChange, onBusyChange }: { draft: P
   const addUrl = () => {
     if (busy || framing) return;
     setError("");
-    let valid = false;
-    try { valid = new URL(url.trim()).protocol === "https:"; } catch { /* Inline validation below. */ }
-    if (!valid) { setError("Enter a complete, public HTTPS image URL."); return; }
-    if (images.includes(url.trim())) { setError("This image is already in the gallery."); return; }
+    const valid = publicImageUrl(url);
+    if (!valid) { setError("Enter a complete, public HTTPS image URL without sign-in credentials."); return; }
+    if (images.includes(valid)) { setError("This image is already in the gallery."); return; }
     if (images.length >= 4) { setError("Remove an image before adding another. A product can have up to four photos."); return; }
-    onChange([...images, url.trim()]); setUrl("");
+    onChange([...images, valid]); setUrl("");
   };
   return <div className="space-y-ds-xl">
     <section className="border border-border bg-secondary p-ds-lg lg:p-ds-xl" aria-labelledby="source-photo-brief">
