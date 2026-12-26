@@ -16,7 +16,7 @@ const ownerPaths=['','/quotes','/orders','/calendar','/clients','/email','/produ
 const record=async (name,fn)=>{
  const start=Date.now();
  try {await fn(); checks.push({name,status:'pass',durationMs:Date.now()-start});}
- catch (error) {checks.push({name,status:'fail',errorClass:error.name,durationMs:Date.now()-start});}
+ catch (error) {checks.push({name,status:'fail',errorClass:error.name,checkLine:(error.stack||'').match(/qualify-gardenia-local\.mjs:(\d+)/)?.[1]||null,durationMs:Date.now()-start});}
 };
 try {
  const ctx=await browser.newContext({viewport:{width:1440,height:950},serviceWorkers:'block',acceptDownloads:false});
@@ -53,8 +53,8 @@ try {
    checks.push({name:'pagination-fixture',status:totalPages>1?'pass':'unknown',pages:totalPages});
    const paths=new Set();
    for(let i=1;i<=totalPages;i++){
-     if(i>1){await page.getByLabel('Next page',{exact:true}).click();await page.getByLabel('Results page').waitFor(); assert.equal(await page.getByLabel('Results page').inputValue(),String(i));}
-     for(const link of await cards().all()){const path=await link.getAttribute('href');assert(/^\/rentals\/[A-Za-z0-9_.%-]+$/.test(path)); paths.add(path);}
+     if(i>1){await page.getByLabel('Next page',{exact:true}).click();await page.waitForFunction(expected=>document.querySelector('[aria-label="Results page"]')?.value===expected,String(i));}
+     for(const link of await cards().all()){const path=await link.getAttribute('href');assert(path && /^\/rentals\/[^/?#]+$/.test(path),'Invalid public product href'); const url=new URL(path,origin); assert(url.origin===origin && /^\/rentals\/[^/]+$/.test(url.pathname),'Non-product route'); paths.add(url.pathname);}
    }
    assert(paths.size>0 && paths.size<=100 && first);
    for(const path of paths){await go(path,page.locator('#rental-product-heading'));}
