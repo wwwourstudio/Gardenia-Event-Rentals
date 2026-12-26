@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+import { isAbsolute } from "node:path";
+import { readFile } from "node:fs/promises";
+const origin="http://127.0.0.1:41793";
+const modulePath=process.env.AXIOM_PLAYWRIGHT_MODULE, executablePath=process.env.AXIOM_BROWSER;
+assert(isAbsolute(modulePath||"")&&isAbsolute(executablePath||""));
+const {chromium}=await import(pathToFileURL(modulePath).href);
+const browser=await chromium.launch({executablePath,headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+let blockedExternal=0, attemptedLocalWrite=0;
+const errors=[];
+async function context(disableWebGL=false){
+  const ctx=await browser.newContext({viewport:{width:1280,height:950},serviceWorkers:"block",acceptDownloads:true});
+  await ctx.route("**/*",route=>{const r=route.request();if(new URL(r.url()).origin!==origin){blockedExternal++;return route.abort();} if(!["GET","HEAD"].includes(r.method())){attemptedLocalWrite++;return route.abort();}return route.continue();});
+  await ctx.addInitScript((disabled)=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.__qaClipboard=text}},configurable:true});
+    if(disabled){const native=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==="webgl"||kind==="webgl2")return null;return native.call(this,kind,...args);};}
+  },disableWebGL);
+  return ctx;
+}
+const watch=page=>page.on("pageerror",e=>errors.push(e.message));
+const cover=async page=>{const photo=page.locator(".journal-featured-photo");await photo.waitFor();await page.waitForFunction(()=>{const image=document.querySelector(".journal-featured-photo img");return image?.complete&&image.naturalWidth>0;});return photo;};
+try {
+ const ctx=await context();const page=await ctx.newPage();watch(page);
+ await page.goto(origin+"/compass-tools?tool=prepare&from=%2F");
+ await page.locator("#compass-plan-guests").fill("151");
+ await page.getByLabel("Guests per table").selectOption("10");
+ await page.getByRole("button",{name:"Use table estimate"}).click();
+ await page.getByText("Current brief: 16 tables. No rental pieces were added.").waitFor();
+ await page.goto(origin+"/planner");
+ await page.locator("#planner-seats").waitFor();
+ assert.equal(await page.locator("#planner-seats").inputValue(),"10");
+ assert.equal(await page.getByLabel("Estimated dining tables").innerText(),"16");
+ await page.getByText("Current brief: 16 tables. This tool does not add rental pieces.").waitFor();
+ await page.getByRole("button",{name:"Copy brief"}).click();
+ await page.waitForFunction(()=>window.__qaClipboard?.includes("Planned tables: 16"));
+ const download=page.waitForEvent("download");await page.getByRole("button",{name:"Download PDF brief"}).click();
+ const path=await (await download).path();assert(path); const pdf=await readFile(path);assert.equal(pdf.subarray(0,5).toString(),"%PDF-");assert(pdf.length>1000);
+ await page.locator("#planner-guests").fill("");
+ await page.getByRole("button",{name:"Copy brief"}).click();
+ await page.waitForFunction(()=>window.__qaClipboard?.includes("Planned tables: To be confirmed"));
+ assert.equal(await page.getByRole("button",{name:"Use this table count"}).isDisabled(),true);
+ await page.locator("#planner-guests").fill("121");await page.locator("#planner-seats").fill("11");
+ assert.equal(await page.getByLabel("Estimated dining tables").innerText(),"11");
+ await page.getByRole("button",{name:"Use this table count"}).click();
+ await page.goto(origin+"/compass-tools?tool=prepare&from=%2F");
+ await page.locator("#compass-plan-guests").waitFor();
+ assert.equal(await page.locator("#compass-plan-guests").inputValue(),"121");
+ assert.equal(await page.getByLabel("Guests per table").inputValue(),"11");
+ await page.getByText("Current brief: 11 tables. No rental pieces were added.").waitFor();
+ await page.goto(origin+"/journal");const photo=await cover(page);
+ assert.equal(await photo.locator("canvas").count(),0,"no canvas on default Journal");
+ const native=await photo.locator("img").evaluate(img=>({src:img.getAttribute("src"),alt:img.alt,fit:getComputedStyle(img).objectFit}));
+ assert.equal(native.fit,"cover"); assert(native.alt);
+ await page.goto(origin+"/journal?shader-preview=1&shader-x=0&shader-y=1");
+ const overlay=await cover(page);await overlay.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const c=document.querySelector(".journal-featured-photo canvas");return c&&getComputedStyle(c).visibility==="visible";},{},{timeout:15000});
+ assert.equal(await overlay.locator("canvas").getAttribute("aria-hidden"),"true");
+ const active=await overlay.locator("img").evaluate(img=>({src:img.getAttribute("src"),alt:img.alt,fit:getComputedStyle(img).objectFit}));
+ assert.deepEqual(active,native,"native cover/link/alt unchanged");
+ const dims=await overlay.locator("canvas").evaluate(c=>[c.width,c.height]);assert(dims.every(v=>v>=1&&v<=768));
+ await ctx.close();
+ const fallback=await context(true); const disabled=await fallback.newPage();watch(disabled);
+ await disabled.goto(origin+"/journal?shader-preview=1");const coverFallback=await cover(disabled);await coverFallback.scrollIntoViewIfNeeded();
+ await disabled.waitForFunction(()=>{const c=document.querySelector(".journal-featured-photo canvas");return c&&getComputedStyle(c).visibility==="hidden";});
+ const fallbackNative=await coverFallback.locator("img").evaluate(img=>({src:img.getAttribute("src"),alt:img.alt,fit:getComputedStyle(img).objectFit}));
+ assert.deepEqual(fallbackNative,native,"WebGL unavailable leaves exact native cover");
+ await fallback.close();
+ assert.equal(attemptedLocalWrite,0);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({plannerRoundTrip:"pass",staleBrief:"cleared",plannerPdfBytes:pdf.length,journalDefaultNative:"pass",journalOptIn:"pass",shaderDimensions:dims,noWebGLNativeFallback:"pass",blockedExternal,attemptedLocalWrite,errors}));
+}finally{await browser.close();}

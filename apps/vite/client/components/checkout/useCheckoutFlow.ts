@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { checkDeliveryDistance } from "../../lib/delivery";
 import { dateAfter, useRentals, type Order } from "../../lib/rental-store";
 import { saveQuoteRequest } from "../../lib/quote-requests";
+import { appendNewPendingRentalOrder } from "../../lib/reservation-workflow";
 import { isContactEmail, isEventDate, isOptionalPhone } from "../../lib/public-validation";
 import { eventNotes, pricingText } from "../../lib/quote";
 
@@ -149,7 +150,7 @@ export function useCheckoutFlow() {
         items: cart.map(line => { const product = rentals.products.find(item => item.id === line.productId); return { ...line, name: product?.name ?? line.productId, unitPrice: product ? rentals.rate(product) : null }; }),
         estimate: { subtotal: rentals.subtotal, delivery: rentals.delivery, tax: rentals.tax, total, minimum: deposit },
         pricingSnapshot: pricing,
-      }, () => setOrders(previous => [order, ...previous.filter(item => item.id !== order.id)]));
+      }, () => setOrders(previous => appendNewPendingRentalOrder(previous, order)));
     } catch (error) {
       preparing.current = false; setPreparingRequest(false); setSaveFailed(true);
       const detail = error instanceof Error ? error.message : "This browser couldn’t save your rental request.";

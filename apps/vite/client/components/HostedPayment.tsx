@@ -1,29 +1,16 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, CreditCard, LockKeyhole, ShieldCheck } from "lucide-react";
-import { stripeCheckoutUrl, validCheckoutUrl } from "../lib/delivery";
+import { stripeCheckoutUrl } from "../lib/delivery";
 import { validStripeReceiptUrl } from "../lib/stripe-payments";
 import { money, useRentals, type Order } from "../lib/rental-store";
 import { orderStockIssue } from "../lib/order-workspace";
-import { isEventDate } from "../lib/public-validation";
+import { reservationInvoiceReadiness } from "../lib/reservation-workflow";
 
 export function HostedPayment({ order }: { order: Order }) {
   const { settings, products, orders, blocks } = useRentals();
-  const due = Math.max(0, Math.round((order.deposit - order.paid) * 100) / 100);
-  const pickup = order.eventDetails?.fulfillment === "pickup";
   const inventoryValid = !orderStockIssue({ ...order, status: "Pending" }, orders, products, blocks);
-  const validAmounts = Number.isFinite(order.total) && order.total >= 0 && Number.isFinite(order.deposit) && order.deposit >= 0 && order.deposit <= order.total && Number.isFinite(order.paid) && order.paid >= 0 && order.paid <= order.total;
-  const reasons: string[] = [];
-  if (order.sample) reasons.push("This is a sample reservation. It cannot accept a real payment.");
-  if (!validAmounts) reasons.push("The saved payment amounts need studio review; do not pay from this record.");
-  if (!order.paymentLink || !validCheckoutUrl(order.paymentLink)) reasons.push("An order-specific hosted invoice is needed from the studio.");
-  if (!order.logisticsApproved) reasons.push(pickup ? "Pickup suitability and collection / return times await studio approval." : "Gardenia must approve delivery within 25 miles of its confirmed dispatch origin.");
-  if (!pickup && (!settings.originConfirmed || !settings.deliveryOrigin)) reasons.push("The owner-confirmed delivery origin is not configured.");
-  if (!Number.isFinite(due) || order.deposit <= 0 || order.deposit > order.total || order.paid < 0 || !Number.isFinite(order.approvedAmount) || order.approvedAmount === undefined || Math.abs(order.approvedAmount - due) > 0.005) reasons.push("The studio-approved invoice must match the exact remaining reservation minimum.");
-  if (!inventoryValid) reasons.push("Availability changed. The studio must resolve an inventory or date conflict.");
-  if (!isEventDate(order.date)) reasons.push("Choose a current or future event date with the studio.");
-  if (order.status === "Cancelled" || order.status === "Completed") reasons.push("This request is closed and cannot accept a reservation payment here.");
-  const ready = reasons.length === 0 && due > 0;
-  const paymentUrl = stripeCheckoutUrl(order.paymentLink ?? "", order.id, order.email);
+  const { due, validAmounts, reasons, ready } = reservationInvoiceReadiness(order, settings, inventoryValid);
+  const paymentUrl = ready ? stripeCheckoutUrl(order.paymentLink ?? "", order.id, order.email) : "";
   const stripe = paymentUrl ? new URL(paymentUrl).hostname.endsWith(".stripe.com") : false;
   return <section className="border border-border bg-secondary p-ds-lg md:p-ds-xl" aria-labelledby="hosted-payment-heading">
     <div className="flex items-center justify-between gap-ds-lg"><p className="type-caption text-muted-foreground">YOUR RESERVATION PAYMENT</p><CreditCard size={25} strokeWidth={1} /></div>

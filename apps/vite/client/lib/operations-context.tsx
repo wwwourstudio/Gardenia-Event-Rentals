@@ -8,6 +8,7 @@ import { validFormEndpoint } from "./notifications";
 import { deriveOperations, signalVersion, type OperationSignal } from "./operations-engine";
 import { callOperationsEndpoint, endpointError, serializeOperationsRequest, OperationsEndpointError, type OperationsConnectionIssue, type ModelResponse } from "./operations-endpoint";
 import { useAdminWorkspace } from "./admin-workspace";
+import { advisoryEndpointKey, readAdvisoryBinding, sameAdvisoryBinding, type AdvisoryBinding } from "./operations-connection";
 import { buildServiceRegistry } from "./operations-registry";
 import { useBrowserJepa } from "./browser-jepa";
 
@@ -15,13 +16,15 @@ type Decision = { version: string; state: "reviewed" | "snoozed"; day: string };
 type AuditEvent = { id: string; at: string; action: string; detail: string };
 type Feedback = { signalId: string; version: string; rating: "helpful" | "needs-review"; at: string; title: string; sources: string[]; detail: string };
 export type ModelRequestLog = { id: string; at: string; duration: number; state: "validated" | "failed" | "cancelled"; detail: string; suggestions: number };
-type ConnectionCheck = { endpoint: string; at: string; state: "responded" | "failed"; detail: string; issue?: OperationsConnectionIssue };
+type ConnectionCheck = { endpoint: string; revision?: string; at: string; state: "responded" | "failed"; detail: string; issue?: OperationsConnectionIssue };
 function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; }
 }
-function readConnectionCheck(endpoint: string): ConnectionCheck | null {
+function readConnectionCheck(binding: AdvisoryBinding): ConnectionCheck | null {
+  const endpoint = binding.url;
   const value = read<ConnectionCheck | null>("gardenia-ops-connection-check-v1", null);
   if (!value || !endpoint || value.endpoint !== endpoint || !["responded", "failed"].includes(value.state) || typeof value.at !== "string" || !Number.isFinite(Date.parse(value.at)) || typeof value.detail !== "string" || value.detail.length > 8000) return null;
+  if (value.revision !== binding.revision && !(value.revision === undefined && binding.revision.startsWith("legacy:"))) return null;
   if (value.issue && (!["route", "access", "rate-limit", "service", "network", "contract", "timeout"].includes(value.issue.kind) || typeof value.issue.nextStep !== "string" || value.issue.nextStep.length > 4000 || (value.issue.retryAt !== undefined && !Number.isFinite(Date.parse(value.issue.retryAt))))) return null;
   return value;
 }
@@ -42,9 +45,12 @@ function useOperationsState() {
   const [feedback, setFeedback] = useState<Feedback[]>(() => { const saved = read<unknown>("gardenia-ops-feedback-v1", []); return Array.isArray(saved) ? saved.filter(item => item && typeof item.signalId === "string" && typeof item.version === "string" && typeof item.detail === "string" && typeof item.title === "string" && Array.isArray(item.sources) && ["helpful", "needs-review"].includes(item.rating)).slice(0, 100) : []; });
   const [requestLog, setRequestLog] = useState<ModelRequestLog[]>([]);
   const auditRef = useRef(audit);
-  const [endpoint, setEndpointState] = useState(() => { const saved = read<unknown>("gardenia-ops-endpoint-v1", ""); return typeof saved === "string" && !endpointError(saved) ? saved : ""; });
+  const readBinding = () => readAdvisoryBinding(key => localStorage.getItem(key));
+  const [binding, setBinding] = useState(readBinding);
+  const endpoint = binding.url;
+  const bindingRef = useRef(binding);
   const [storageError, setStorageError] = useState("");
-  const [connectionCheck, setConnectionCheck] = useState<ConnectionCheck | null>(() => readConnectionCheck(endpoint));
+  const [connectionCheck, setConnectionCheck] = useState<ConnectionCheck | null>(() => readConnectionCheck(binding));
   const [modelError, setModelError] = useState(() => connectionCheck?.state === "failed" ? connectionCheck.detail : "");
   const endpointRevision = useRef(0);
   const [running, setRunning] = useState(false);
@@ -76,6 +82,24 @@ function useOperationsState() {
   useEffect(() => {
     if (activeRequest.current && activeFingerprint.current !== fingerprint) cancelModel("Source records changed during the request. Review the updated snapshot before trying again.");
   }, [fingerprint]);
+  // Withdrawals and replacements in another tab invalidate the exact approval,
+  // including same-URL remove/re-add. Never apply old advice to a new binding.
+  const adoptBinding = (next: AdvisoryBinding) => {
+    if (sameAdvisoryBinding(bindingRef.current, next)) return false;
+    bindingRef.current = next;
+    endpointRevision.current += 1;
+    cancelModel("Endpoint changed. The previous request was cancelled.");
+    setBinding(next); setRemote(null); setModelError(""); setConnectionCheck(null); setModelRequestOpen(false);
+    return true;
+  };
+  const syncBinding = () => !adoptBinding(readBinding());
+  useEffect(() => {
+    const refresh = () => { syncBinding(); };
+    const storage = (event: StorageEvent) => { if (event.key === advisoryEndpointKey || event.key === null) refresh(); };
+    window.addEventListener("storage", storage);
+    window.addEventListener("focus", refresh);
+    return () => { window.removeEventListener("storage", storage); window.removeEventListener("focus", refresh); };
+  }, []);
   const appendAudit = (action: string, detail: string) => {
     const next = [{ id: crypto.randomUUID(), at: new Date().toISOString(), action, detail }, ...auditRef.current].slice(0, 100);
     try { localStorage.setItem("gardenia-ops-audit-v1", JSON.stringify(next)); auditRef.current = next; setAudit(next); } catch { setStorageError("The action could not be written to the local activity log. Check browser storage."); }
@@ -100,20 +124,22 @@ function useOperationsState() {
   const saveEndpoint = (value: string) => {
     const clean = value.trim();
     if (clean && endpointError(clean)) throw new Error(endpointError(clean));
-    localStorage.setItem("gardenia-ops-endpoint-v1", JSON.stringify(clean));
-    endpointRevision.current += 1;
-    cancelModel("Endpoint changed. The previous request was cancelled.");
-    setEndpointState(clean); setRemote(null); setModelError(""); setConnectionCheck(null);
+    const next = { url: clean, revision: crypto.randomUUID() };
+    localStorage.setItem(advisoryEndpointKey, JSON.stringify(next));
+    adoptBinding(next);
     try { localStorage.removeItem("gardenia-ops-connection-check-v1"); } catch { setStorageError("The endpoint changed in this tab, but its previous connection history could not be removed from storage."); }
     appendAudit(clean ? "Endpoint saved" : "Endpoint removed", "Public advisory adapter configuration changed. No model request was sent.");
   };
   const runModel = async () => {
-    if (activeRequest.current) return;
+    // Storage is authoritative even when a background tab has not received an
+    // event yet. Do not transmit under a stale, withdrawn or replaced binding.
+    if (!syncBinding() || !sameAdvisoryBinding(binding, bindingRef.current) || activeRequest.current) return;
     if (accessBlocked || !endpoint) { setModelError(accessBlocked ? "Sign in to the configured owner workspace first." : "Configure a public model endpoint first."); return; }
     if (requestPreview.error) { setModelError(requestPreview.error); return; }
     if (connectionCheck?.issue?.retryAt && Date.parse(connectionCheck.issue.retryAt) > Date.now()) { setModelError(connectionCheck.issue.nextStep); return; }
     const controller = new AbortController(); activeRequest.current = controller; activeFingerprint.current = fingerprint; cancelMessage.current = "";
     const sentRevision = endpointRevision.current;
+    const sentBinding = bindingRef.current;
     const rememberConnection = (value: ConnectionCheck) => {
       setConnectionCheck(value);
       try { localStorage.setItem("gardenia-ops-connection-check-v1", JSON.stringify(value)); }
@@ -124,19 +150,20 @@ function useOperationsState() {
     setRunning(true); setModelError(""); setRemote(null);
     try {
       const result = await callOperationsEndpoint(endpoint, snapshot, new Set(signals.map(item => item.id)), controller.signal);
-      if (controller.signal.aborted) throw new Error(cancelMessage.current);
+      if (!syncBinding() || !sameAdvisoryBinding(sentBinding, bindingRef.current) || controller.signal.aborted) throw new Error(cancelMessage.current);
       if (endpointRevision.current !== sentRevision || currentFingerprint.current !== fingerprint) { cancelMessage.current = "Source records or connection changed. Previous advice was discarded; review a fresh snapshot."; controller.abort(); throw new Error(cancelMessage.current); }
       const duration = Math.round(performance.now() - started);
       setRemote({ result, fingerprint, receivedAt: new Date().toISOString(), duration });
-      rememberConnection({ endpoint, at: new Date().toISOString(), state: "responded", detail: "The last request returned schema-valid advice. This is a historical result, not a continuous health check or proof of a JEPA model." });
+      rememberConnection({ endpoint, revision: sentBinding.revision, at: new Date().toISOString(), state: "responded", detail: "The last request returned schema-valid advice. This is a historical result, not a continuous health check or proof of a JEPA model." });
       setRequestLog(previous => [{ id: crypto.randomUUID(), at, duration, state: "validated" as const, detail: `Schema-valid response from ${result.model}. Model identity and training are unverified.`, suggestions: result.suggestions.length }, ...previous].slice(0, 20));
       appendAudit("Model response validated", `${result.suggestions.length} advisory suggestions. No records were changed.`);
     } catch (failure) {
+      syncBinding();
       const message = controller.signal.aborted ? cancelMessage.current || "Request cancelled." : failure instanceof TypeError ? "The endpoint could not be reached. Check HTTPS, network access, and the endpoint’s CORS policy." : (failure as Error).message || "The request failed.";
       const cancelled = controller.signal.aborted && !message.includes("timed out");
       if (endpointRevision.current === sentRevision && !cancelled) {
         setModelError(message);
-        rememberConnection({ endpoint, at: new Date().toISOString(), state: "failed", detail: message, issue: failure instanceof OperationsEndpointError ? failure.issue : undefined });
+        rememberConnection({ endpoint, revision: sentBinding.revision, at: new Date().toISOString(), state: "failed", detail: message, issue: failure instanceof OperationsEndpointError ? failure.issue : undefined });
       }
       setRequestLog(previous => [{ id: crypto.randomUUID(), at, duration: Math.round(performance.now() - started), state: cancelled ? "cancelled" as const : "failed" as const, detail: message, suggestions: 0 }, ...previous].slice(0, 20));
       appendAudit(cancelled ? "Model request cancelled" : "Model request failed", message);

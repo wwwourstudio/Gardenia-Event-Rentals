@@ -35,14 +35,16 @@ import {
   OperationType,
 } from "./firebase";
 import { assertStudioRecordVersion, readStudioRecords } from "./studio-record-version";
+import { sameStudioWebIdentity, studioConnectionIdentity } from "./studio-connection-identity";
 import {
+  acknowledgeOutboxEntries,
+  captureSupersededOutboxEntries,
   enqueueOutboxEntries,
   isAuthTokenError,
   isRetryableFirestoreError,
   outboxEntryKey,
   pendingIdsForOwner,
   readOutbox,
-  removeOutboxKeys,
   type OutboxEntry,
 } from "./studio-outbox";
 import type { QuoteRequest } from "./quote-requests";
@@ -301,7 +303,7 @@ const emptyErrors = { clients: "", messages: "", quotes: "", products: "", block
 
 function useStudioState() {
   const [config, setConfig] = useState<CloudConfig | null>(() => readInitialConfig());
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<{ auth: typeof provisionedAuth; user: User | null } | null>(null);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [syncedQuotes, setSyncedQuotes] = useState<QuoteRequest[]>([]);
@@ -324,28 +326,34 @@ function useStudioState() {
   const [fromCache, setFromCache] = useState(false);
   const [hasPendingWrites, setHasPendingWrites] = useState(false);
   const [outboxEntries, setOutboxEntries] = useState<OutboxEntry[]>(() => readOutbox());
+  const [outboxError, setOutboxError] = useState("");
   const flushInFlight = useRef(false);
+  // Keep permanently rejected batches recoverable, without automatic retry loops.
+  const rejectedOutboxScope = useRef<string | null>(null);
   const source = useRef("");
 
-  const usingProvisioned = Boolean(
-    config &&
-      config.projectId === defaultFirebaseConfig.projectId &&
-      config.appId === defaultFirebaseConfig.appId
-  );
+  const identity = useMemo(() => studioConnectionIdentity(config, defaultFirebaseConfig), [config]);
+  const usingProvisioned = identity?.kind === "provisioned";
 
   const services = useMemo(() => {
-    if (!config?.projectId || !config.apiKey || !config.authDomain || !config.appId) return null;
-    if (usingProvisioned) {
+    if (!config || !identity) return null;
+    if (identity.kind === "provisioned") {
       return { auth: provisionedAuth, db: provisionedDb };
     }
     try {
-      const name = `gardenia-${config.projectId}`;
-      const app = getApps().find(item => item.name === name) ?? initializeApp(config, name);
-      return { auth: getAuth(app), db: createCachedFirestore(app) };
+      const existing = getApps().find(item => item.name === identity.appName);
+      if (existing && !sameStudioWebIdentity(existing.options, config)) return null;
+      const app = existing ?? initializeApp({
+        apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId, appId: config.appId,
+      }, identity.appName);
+      return { auth: getAuth(app), db: createCachedFirestore(app, identity.databaseId) };
     } catch {
       return null;
     }
-  }, [config, usingProvisioned]);
+  }, [config, identity]);
+
+  // A session read from one SDK instance is never a session for another.
+  const user = services && session?.auth === services.auth ? session.user : null;
 
   const pendingIds = useMemo(
     () => pendingIdsForOwner(outboxEntries, user?.uid ?? null),
@@ -359,18 +367,27 @@ function useStudioState() {
 
   const queueOutbox = useCallback((entries: OutboxEntry[]) => {
     if (!entries.length) return;
-    setOutboxEntries(enqueueOutboxEntries(entries));
+    try {
+      setOutboxEntries(enqueueOutboxEntries(entries));
+    } catch (failure) {
+      setOutboxError(failure instanceof Error ? failure.message : "Pending changes could not be saved. Review browser storage.");
+      throw failure;
+    }
   }, []);
 
-  const flushOutbox = useCallback(async () => {
+  const flushOutbox = useCallback(async (manualRetry = false) => {
     if (flushInFlight.current || !services || !user || !user.emailVerified) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    const scope = `${config?.projectId ?? ""}:${user.uid}`;
+    if (manualRetry) rejectedOutboxScope.current = null;
+    else if (rejectedOutboxScope.current === scope) return;
     const ownerEntries = readOutbox().filter(entry => entry.ownerId === user.uid);
     if (!ownerEntries.length) return;
     flushInFlight.current = true;
     try {
       const chunkSize = 400;
-      const completedKeys: string[] = [];
+      const completedEntries: OutboxEntry[] = [];
+      let rejected = false;
       for (let i = 0; i < ownerEntries.length; i += chunkSize) {
         const chunk = ownerEntries.slice(i, i + chunkSize);
         const batch = writeBatch(services.db);
@@ -381,7 +398,7 @@ function useStudioState() {
         }
         try {
           await batch.commit();
-          completedKeys.push(...chunk.map(item => item.key));
+          completedEntries.push(...chunk);
         } catch (failure) {
           if (isAuthTokenError(failure)) {
             try {
@@ -391,8 +408,11 @@ function useStudioState() {
             }
           }
           if (!isRetryableFirestoreError(failure)) {
-            // Drop permanently rejected entries so they don't poison later flushes.
-            completedKeys.push(...chunk.map(item => item.key));
+            // A rejected batch is not an acknowledgement. Keep the entire
+            // pending batch for an explicit repair/retry.
+            rejected = true;
+            rejectedOutboxScope.current = scope;
+            setOutboxError("Cloud sync rejected pending changes. They remain on this device; review the connection and records before retrying.");
             try {
               handleFirestoreError(failure, OperationType.WRITE, `owners/${user.uid}`);
             } catch {
@@ -402,13 +422,18 @@ function useStudioState() {
           break;
         }
       }
-      if (completedKeys.length) {
-        setOutboxEntries(removeOutboxKeys(completedKeys));
+      if (completedEntries.length) {
+        const remaining = acknowledgeOutboxEntries(completedEntries);
+        setOutboxEntries(remaining);
+        if (!rejected && !remaining.some(entry => entry.ownerId === user.uid)) setOutboxError("");
       }
+    } catch (failure) {
+      // Acknowledgement persistence failure is not a successful local dequeue.
+      setOutboxError(failure instanceof Error ? failure.message : "Pending changes could not be updated. Review browser storage.");
     } finally {
       flushInFlight.current = false;
     }
-  }, [services, user]);
+  }, [services, user, config?.projectId]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -426,7 +451,7 @@ function useStudioState() {
 
   useEffect(() => {
     if (!services) {
-      setUser(null);
+      setSession(null);
       setAuthInitializing(false);
       setRecordLoading(false);
       setAuthError(config ? "The studio connection is incomplete. Review your Firebase configuration in Data & access." : "");
@@ -443,17 +468,22 @@ function useStudioState() {
     }
     setAuthInitializing(true);
     setAuthError("");
-    return onAuthStateChanged(
+    let active = true;
+    const stop = onAuthStateChanged(
       services.auth,
       account => {
-        setUser(account);
+        if (!active) return;
+        setSession({ auth: services.auth, user: account });
         setAuthInitializing(false);
       },
       failure => {
+        if (!active) return;
+        setSession(null);
         setAuthError(connectionFailure(failure, "Studio sign-in"));
         setAuthInitializing(false);
       }
     );
+    return () => { active = false; stop(); };
   }, [services, config, attempt]);
 
   const clearCloudData = () => {
@@ -485,7 +515,7 @@ function useStudioState() {
       setAuthError("Please verify your Google account email before accessing synced studio records.");
       return;
     }
-    const identity = `${config?.projectId}:${user.uid}`;
+    const identity = JSON.stringify([services.auth.app.name, user.uid]);
     if (source.current !== identity) clearCloudData();
     source.current = identity;
     setRecordLoading(true);
@@ -796,14 +826,16 @@ function useStudioState() {
       /* Continue in memory if storage is blocked. */
     }
     setAuthError("");
+    setOutboxError("");
     setLoadErrors(emptyErrors);
-    setUser(null);
+    setSession(null);
     setConfig(value);
   };
 
   const retryConnection = () => {
+    rejectedOutboxScope.current = null;
     setAttempt(value => value + 1);
-    void flushOutbox();
+    void flushOutbox(true);
   };
 
   const login = async () => {
@@ -820,7 +852,7 @@ function useStudioState() {
 
   const logout = async () => {
     if (services) await signOut(services.auth);
-    setUser(null);
+    setSession(null);
     clearCloudData();
   };
 
@@ -918,8 +950,9 @@ function useStudioState() {
         return;
       }
       try {
+        const superseded = captureSupersededOutboxEntries([entry]);
         await setDoc(doc(services.db, path), payload);
-        setOutboxEntries(removeOutboxKeys([entry.key]));
+        setOutboxEntries(acknowledgeOutboxEntries([...superseded, entry]));
       } catch (failure) {
         if (isRetryableFirestoreError(failure)) {
           queueOutbox([entry]);
@@ -939,9 +972,10 @@ function useStudioState() {
         return;
       }
       const chunkSize = 400;
-      const completedKeys: string[] = [];
+      const completedEntries: OutboxEntry[] = [];
       for (let i = 0; i < entries.length; i += chunkSize) {
         const chunk = entries.slice(i, i + chunkSize);
+        const superseded = captureSupersededOutboxEntries(chunk);
         const batch = writeBatch(services.db);
         for (const entry of chunk) {
           const ref = doc(services.db, `owners/${user.uid}/${entry.area}/${entry.id}`);
@@ -950,7 +984,7 @@ function useStudioState() {
         }
         try {
           await batch.commit();
-          completedKeys.push(...chunk.map(item => item.key));
+          completedEntries.push(...superseded, ...chunk);
         } catch (failure) {
           if (isAuthTokenError(failure)) {
             void user.getIdToken(true).catch(() => { /* Retry on next reconnect. */ });
@@ -958,15 +992,15 @@ function useStudioState() {
           if (isRetryableFirestoreError(failure)) {
             const remaining = entries.slice(i);
             queueOutbox(remaining);
-            if (completedKeys.length) setOutboxEntries(removeOutboxKeys(completedKeys));
+            if (completedEntries.length) setOutboxEntries(acknowledgeOutboxEntries(completedEntries));
             return;
           }
-          if (completedKeys.length) setOutboxEntries(removeOutboxKeys(completedKeys));
+          if (completedEntries.length) setOutboxEntries(acknowledgeOutboxEntries(completedEntries));
           handleFirestoreError(failure, OperationType.WRITE, path);
         }
       }
-      if (completedKeys.length) {
-        setOutboxEntries(removeOutboxKeys(completedKeys));
+      if (completedEntries.length) {
+        setOutboxEntries(acknowledgeOutboxEntries(completedEntries));
       }
     },
     [services, user, queueOutbox]
@@ -1117,6 +1151,7 @@ function useStudioState() {
 
   const error =
     authError ||
+    outboxError ||
     [loadErrors.clients, loadErrors.messages, loadErrors.quotes, loadErrors.products, loadErrors.blocks, loadErrors.orders]
       .filter(Boolean)
       .join(" ");
@@ -1139,7 +1174,7 @@ function useStudioState() {
     hasPendingWrites,
     pendingIds,
     pendingSyncCount,
-    flushOutbox,
+    flushOutbox: () => flushOutbox(true),
     error,
     loading: authInitializing || recordLoading,
     authInitializing,

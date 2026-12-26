@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { readGalleryDraftPaused, mayDrainGalleryDrafts } from "./explicit-automation.mjs";
 import { useGallery, type GalleryEntry } from "./gallery-store";
 import { useJournal } from "./journal-store";
 import { useBrowserJepa } from "./browser-jepa";
 import { imageIdentity, organizeGalleryUpload, writeGalleryStories } from "./gallery-automation";
 import { photoNeedsDetails, uniquePhotoTitle } from "./gallery-photo-metadata";
+
+const PAUSE_KEY = "gardenia-gallery-automation-paused";
+const readPaused = () => readGalleryDraftPaused(() => localStorage.getItem(PAUSE_KEY));
 
 function useAutomationState() {
   const gallery = useGallery();
@@ -17,14 +21,14 @@ function useAutomationState() {
   const [repairing, setRepairing] = useState(false);
   const [detailsProgress, setDetailsProgress] = useState({ done: 0, total: 0, message: "" });
   const [detailsNotice, setDetailsNotice] = useState("");
-  const [paused, setPaused] = useState(() => { try { return localStorage.getItem("gardenia-gallery-automation-paused") === "true"; } catch { return false; } });
+  const [paused, setPaused] = useState(readPaused);
   const inFlight = useRef(false);
   const stopRequested = useRef(false);
   const pending = gallery.automationJobs.filter(job => job.state === "pending");
   const { commitLibrary } = gallery;
 
   useEffect(() => {
-    if (!pathname.startsWith("/dashboard") || paused || error || gallery.loading || gallery.saving || gallery.error || inFlight.current) return;
+    if (!mayDrainGalleryDrafts({ route: pathname.startsWith("/dashboard"), paused, blocked: Boolean(error || gallery.loading || gallery.saving || gallery.error || inFlight.current) }) || readPaused()) return;
     const job = pending[0];
     if (!job) return;
     inFlight.current = true; setDrafting(true);
@@ -41,6 +45,16 @@ function useAutomationState() {
     };
     void run();
   }, [pathname, paused, error, gallery.loading, gallery.saving, gallery.error, gallery.automationJobs, gallery.albums, gallery.entries, commitLibrary, saveGeneratedPosts, recordEvent, metadataRunning]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== PAUSE_KEY && event.key !== null) return;
+      try { if (event.storageArea !== localStorage) return; } catch { return; }
+      setPaused(readPaused());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   const ingest = useCallback(async (photos: GalleryEntry[], options: { destinationId?: string; source?: "upload" | "gardenia"; onProgress?: (message: string) => void } = {}) => {
     if (inFlight.current) throw new Error("Finishing the previous batch. Please try again in a moment.");
@@ -127,7 +141,7 @@ function useAutomationState() {
   };
   const togglePaused = () => {
     const next = !paused;
-    try { localStorage.setItem("gardenia-gallery-automation-paused", String(next)); setPaused(next); }
+    try { localStorage.setItem(PAUSE_KEY, String(next)); setPaused(next); }
     catch { setError("The automation setting could not be saved. Allow browser storage and try again; the previous setting is unchanged."); }
   };
   return { ingest, completeDetails, metadataRunning, repairing, detailsProgress, detailsNotice, stopDetails: () => { stopRequested.current = true; }, pending, jobs: gallery.automationJobs, processing: drafting || metadataRunning, paused, togglePaused, error, retry: () => setError(""), generatedPosts: posts.filter(post => post.tags.some(tag => tag.startsWith("automation-batch:"))) };

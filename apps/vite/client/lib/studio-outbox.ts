@@ -11,7 +11,6 @@ export type OutboxEntry = {
 };
 
 const outboxKey = "gardenia-cloud-outbox-v1";
-const maxOutboxEntries = 250;
 const validAreas: OutboxArea[] = ["products", "inventoryBlocks", "orders", "quoteRequests"];
 
 export function outboxEntryKey(area: OutboxArea, id: string): string {
@@ -64,55 +63,84 @@ export function isAuthTokenError(failure: unknown): boolean {
   return code.includes("unauthenticated") || code.includes("user-token-expired");
 }
 
+function readDurableOutbox(): OutboxEntry[] {
+  const raw = localStorage.getItem(outboxKey);
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error("The saved cloud queue could not be read. Keep the original data and review storage before retrying.");
+  const valid = parsed.every(item => {
+    if (!item || typeof item !== "object") return false;
+    const entry = item as OutboxEntry;
+    return (
+      typeof entry.key === "string" &&
+      validAreas.includes(entry.area) &&
+      typeof entry.id === "string" &&
+      typeof entry.ownerId === "string" &&
+      (entry.op === "delete" || entry.op === "set" && !!entry.payload && typeof entry.payload === "object" && !Array.isArray(entry.payload)) &&
+      typeof entry.updatedAt === "string"
+    );
+  });
+  if (!valid) throw new Error("The saved cloud queue contains records that need recovery. No pending data was overwritten.");
+  return parsed as OutboxEntry[];
+}
+
+// Read-only UI initialization may degrade safely. Mutating callers use the
+// strict reader below so a damaged or inaccessible queue cannot be replaced.
 export function readOutbox(): OutboxEntry[] {
-  try {
-    const raw = localStorage.getItem(outboxKey);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is OutboxEntry => {
-      if (!item || typeof item !== "object") return false;
-      const entry = item as OutboxEntry;
-      return (
-        typeof entry.key === "string" &&
-        validAreas.includes(entry.area) &&
-        typeof entry.id === "string" &&
-        typeof entry.ownerId === "string" &&
-        (entry.op === "set" || entry.op === "delete") &&
-        typeof entry.updatedAt === "string"
-      );
-    });
-  } catch {
-    return [];
-  }
+  try { return readDurableOutbox(); } catch { return []; }
 }
 
 export function writeOutbox(entries: OutboxEntry[]): OutboxEntry[] {
-  const trimmed = entries
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, maxOutboxEntries);
+  // Never truncate older unacknowledged changes to make space for new ones.
+  const ordered = [...entries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   try {
-    if (trimmed.length === 0) localStorage.removeItem(outboxKey);
-    else localStorage.setItem(outboxKey, JSON.stringify(trimmed));
+    if (ordered.length === 0) localStorage.removeItem(outboxKey);
+    else localStorage.setItem(outboxKey, JSON.stringify(ordered));
   } catch {
-    /* Storage full/restricted; caller keeps state in memory. */
+    throw new Error("Pending changes could not be saved to browser storage. The previous durable queue was not replaced; retain your local records and restore storage access before retrying.");
   }
-  return trimmed;
+  return ordered;
+}
+
+// The legacy persisted key does not include the owner. Use a composite identity
+// when coalescing and acknowledging entries, without rewriting persisted records.
+function recordIdentity(entry: OutboxEntry): string {
+  return JSON.stringify([entry.ownerId, entry.area, entry.id]);
+}
+
+function recordVersion(entry: OutboxEntry): string {
+  return JSON.stringify([recordIdentity(entry), entry.key, entry.updatedAt, entry.op, entry.payload ?? null]);
 }
 
 export function enqueueOutboxEntries(incoming: OutboxEntry[]): OutboxEntry[] {
   if (!incoming.length) return readOutbox();
-  const byKey = new Map(readOutbox().map(item => [item.key, item]));
+  const byKey = new Map(readDurableOutbox().map(item => [recordIdentity(item), item]));
   for (const entry of incoming) {
-    byKey.set(entry.key, entry);
+    const key = recordIdentity(entry);
+    const pending = byKey.get(key);
+    // An older write may fail after a more recent edit has already entered
+    // the queue. A retry must not replace that more recent edit.
+    if (pending && pending.updatedAt > entry.updatedAt) continue;
+    byKey.set(key, entry);
   }
   return writeOutbox([...byKey.values()]);
 }
 
-export function removeOutboxKeys(keys: Iterable<string>): OutboxEntry[] {
-  const removeSet = new Set(keys);
-  if (removeSet.size === 0) return readOutbox();
-  return writeOutbox(readOutbox().filter(item => !removeSet.has(item.key)));
+// Snapshot older queued versions before a direct write starts. A successful
+// direct write may supersede them, but never an edit queued after the snapshot.
+// Equal timestamps with different payloads are ambiguous; preserve them.
+export function captureSupersededOutboxEntries(writes: readonly OutboxEntry[], pending = readDurableOutbox()): OutboxEntry[] {
+  const byKey = new Map(writes.map(item => [recordIdentity(item), item]));
+  return pending.filter(item => {
+    const write = byKey.get(recordIdentity(item));
+    return !!write && (item.updatedAt < write.updatedAt || recordVersion(item) === recordVersion(write));
+  });
+}
+
+export function acknowledgeOutboxEntries(entries: Iterable<OutboxEntry>): OutboxEntry[] {
+  const versions = new Set([...entries].map(recordVersion));
+  if (versions.size === 0) return readOutbox();
+  return writeOutbox(readDurableOutbox().filter(item => !versions.has(recordVersion(item))));
 }
 
 export function pendingIdsForOwner(entries: OutboxEntry[], ownerId: string | null) {

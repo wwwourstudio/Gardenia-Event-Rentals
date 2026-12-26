@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Archive, ArrowLeft, ArrowUpRight, Inbox, Mail, Plus, Search } from "lucide-react";
+import { Archive, ArrowLeft, ArrowUpRight, Inbox, Mail, Plus, Search, Forward } from "lucide-react";
 import { useStudio } from "../lib/studio-store";
 import { useRentals } from "../lib/rental-store";
 import { emailPreferences } from "../lib/email-settings";
@@ -8,6 +8,8 @@ import type { StudioMessage } from "../lib/studio-data";
 import { EmailDraftEditor } from "../components/dashboard/EmailDraftEditor";
 import { WorkflowEmpty, WorkflowNotice } from "../components/dashboard/WorkflowState";
 import { confirmAction } from "../components/ConfirmDialog";
+import deployment from "../lib/deployment-config.json";
+import { inspectCorrespondenceDeployment, correspondenceStatusText, prepareLocalForward } from "../lib/gmail-correspondence-contract";
 
 const blankMessage = (): StudioMessage => ({ id: crypto.randomUUID(), clientId: "", name: "", email: "", subject: "", body: "", date: new Date().toISOString(), folder: "Drafts", status: "Draft" });
 
@@ -15,6 +17,7 @@ export default function EmailCenter() {
   const studio = useStudio();
   const { connections } = useRentals();
   const preferences = emailPreferences(connections.email);
+  const gmailProfile = inspectCorrespondenceDeployment(deployment);
   const [params, setParams] = useSearchParams();
   const [folder, setFolder] = useState("Inbox");
   const [query, setQuery] = useState("");
@@ -92,11 +95,20 @@ export default function EmailCenter() {
   const compose = async () => { if (!(await canLeave())) return; setDraft(blankMessage()); setSelected(null); setFeedback(""); setDirty(false); };
   const openMessage = async (item: StudioMessage) => { if (!(await canLeave())) return; setDirty(false); setFeedback(""); if (item.folder === "Drafts") { setDraft(item); setSelected(null); } else { setSelected(item.id); setDraft(null); } };
   const reply = async (item: StudioMessage) => { if (!(await canLeave())) return; setDraft({ ...blankMessage(), email: item.email, name: item.name, clientId: item.clientId, subject: item.subject.startsWith("Re:") ? item.subject : `Re: ${item.subject}`, body: `Hello ${item.name.split(" ")[0] || "there"},\n\n\n\nWith care,\n${preferences.senderName}\n\n— Original inquiry —\n${item.body}` }); setSelected(null); setFeedback(""); };
+  const forward = async (item: StudioMessage) => {
+    if (!(await canLeave())) return;
+    try {
+      setDraft(prepareLocalForward(item, crypto.randomUUID(), new Date().toISOString()));
+      setSelected(null); setDirty(false); setFeedback("");
+    } catch (failure) {
+      setFeedbackTone("info"); setFeedback(failure instanceof Error ? failure.message : "The local forward draft could not be prepared. Your original record is unchanged.");
+    }
+  };
   return <main className="owner-page min-h-screen bg-background p-ds-lg lg:p-ds-2xl">
     <header className="owner-page-header mb-ds-xl flex flex-wrap items-end justify-between gap-ds-lg"><div><p className="type-caption mb-ds-sm text-muted-foreground">DAILY OPERATIONS / MESSAGES</p><h1 className="owner-page-title">Correspondence</h1><p className="type-body mt-ds-md max-w-2xl text-muted-foreground">Review inquiries, prepare replies, and pick up saved drafts. Sending happens in your email app.</p></div><button type="button" disabled={busy} className="ds-button ds-button-primary min-h-12 gap-ds-sm" onClick={() => { void compose(); }}><Plus size={17} aria-hidden="true" />Compose a note</button></header>
     {feedback && <div className="mb-ds-lg"><WorkflowNotice tone={feedbackTone} title={feedbackTone === "success" ? "Correspondence record updated" : "Draft unavailable in this workspace"} detail={feedback}><button type="button" onClick={() => setFeedback("")} className="type-label min-h-11 underline underline-offset-4">Dismiss message</button></WorkflowNotice></div>}
     {linkedRecipient && (dirty || busy) && <section aria-label="Pending recipient" className="mb-ds-lg border border-border bg-warning p-ds-lg"><p role="status" className="type-body text-warning-foreground">A linked recipient is waiting. Your current message has not been replaced; save it first or review the link below.</p><button type="button" disabled={busy} onClick={() => { void openLinkedRecipient(); }} className="ds-button ds-button-secondary mt-ds-md">Review linked recipient</button></section>}
-    <aside className="owner-mail-context mb-ds-xl flex flex-wrap items-start justify-between gap-ds-md border border-border bg-card p-ds-lg"><p className="type-label flex items-start gap-ds-sm"><Mail size={17} className="mt-ds-xs shrink-0" aria-hidden="true" /><span>{studio.cloud ? "Firestore records · not a connected email inbox" : "Device-local records · not a connected email inbox"}</span></p><details className="max-w-2xl"><summary className="type-label cursor-pointer underline underline-offset-4">How correspondence works</summary><p className="type-body mt-ds-sm text-muted-foreground">Write and save replies here, then open Gmail or your email app to send them. Incoming email is not fetched. Locally prepared site inquiries appear only in this browser; cross-device intake needs a hosted form service.</p></details></aside>
+    <aside className="owner-mail-context mb-ds-xl flex flex-wrap items-start justify-between gap-ds-md border border-border bg-card p-ds-lg"><p className="type-label flex items-start gap-ds-sm"><Mail size={17} className="mt-ds-xs shrink-0" aria-hidden="true" /><span>{studio.cloud ? "Firestore records · not a connected email inbox" : "Device-local records · not a connected email inbox"}</span></p><details className="max-w-2xl"><summary className="type-label cursor-pointer underline underline-offset-4">How correspondence works</summary><p className="type-body mt-ds-sm text-muted-foreground">Write and save replies here, then open Gmail or your email app to send them. Incoming email is not fetched. Locally prepared site inquiries appear only in this browser; cross-device intake needs a hosted form service.</p><p className="type-body mt-ds-sm text-muted-foreground">{correspondenceStatusText(gmailProfile)} Opening Gmail in the browser does not verify or choose the owner’s mailbox. Review the current sending account before sending.</p></details></aside>
     {(draft || selected) && <button id="correspondence-back" type="button" disabled={busy} onClick={() => { void close(); }} className="owner-mail-back type-label mb-ds-md flex min-h-12 items-center gap-ds-sm underline underline-offset-4"><ArrowLeft size={16} aria-hidden="true" />Back to correspondence</button>}
     <div data-reading={Boolean(draft || selected)} className="owner-mail-workspace mobile-mail-workspace grid min-h-[560px] border border-border xl:grid-cols-[200px_340px_1fr]">
       <nav aria-label="Message folders" className="flex flex-wrap gap-ds-xs border-b border-border bg-secondary/40 p-ds-md xl:flex-col xl:border-b-0 xl:border-r">
@@ -117,7 +129,7 @@ export default function EmailCenter() {
           <p className="type-body mt-ds-lg break-words">{message.email}</p>
           <time className="type-caption mt-ds-xs block text-muted-foreground" dateTime={message.date}>{new Date(message.date).toLocaleString()}</time>
           <p className="type-body my-ds-xl max-w-3xl whitespace-pre-wrap break-words border-y border-border py-ds-xl">{message.body}</p>
-          <button type="button" onClick={() => { void reply(message); }} className="ds-button ds-button-primary min-h-12 gap-ds-sm">Write a personal reply <ArrowUpRight size={17} aria-hidden="true" /></button>
+          <div className="flex flex-wrap gap-ds-sm"><button type="button" disabled={busy} onClick={() => { void reply(message); }} className="ds-button ds-button-primary min-h-12 gap-ds-sm">Write a personal reply <ArrowUpRight size={17} aria-hidden="true" /></button><button type="button" disabled={busy} onClick={() => { void forward(message); }} className="ds-button ds-button-secondary min-h-12 gap-ds-sm"><Forward size={17} aria-hidden="true" />Prepare forward draft</button></div><p className="type-caption mt-ds-sm text-muted-foreground">Forward preparation copies only this recorded text. Choose a recipient and review the complete draft; Gmail attachments and direct sending are not connected.</p>
         </article> : selected ? <WorkflowEmpty title="This message is no longer available" detail="It may have been removed or belong to another workspace. Return to the list to choose an available message."><button type="button" onClick={() => { void close(); }} className="ds-button ds-button-secondary">Back to correspondence</button></WorkflowEmpty> : <div className="flex h-full min-h-64 flex-col items-center justify-center text-center"><Mail size={36} strokeWidth={0.8} className="text-muted-foreground" aria-hidden="true" /><h2 className="type-label mt-ds-xl text-xl">Choose a conversation</h2><p className="type-body mt-ds-md max-w-sm text-muted-foreground">Select a message to read it, or compose a note. Your draft is not emailed until you send it using your email app.</p><button type="button" onClick={() => { void compose(); }} className="ds-button ds-button-secondary mt-ds-lg">Compose a note</button></div>}
       </section>
     </div>
