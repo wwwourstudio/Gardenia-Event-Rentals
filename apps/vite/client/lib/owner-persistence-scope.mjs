@@ -31,7 +31,7 @@ function scopeTuple(value) {
   return JSON.stringify([value.deploymentId, value.projectId, value.databaseId, value.ownerUid]);
 }
 function requireArea(area) {
-  if (typeof area !== "string" || !Object.hasOwn(legacyKeys, area)) throw new Error("Unknown owner storage area.");
+  if (typeof area !== "string" || (!Object.hasOwn(legacyKeys, area) && area !== "offlineInventoryQuoteWorkspace")) throw new Error("Unknown owner storage area.");
 }
 
 /**
