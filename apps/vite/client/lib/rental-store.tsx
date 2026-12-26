@@ -10,6 +10,7 @@ import { refreshRentalCopy } from "./rental-copy";
 import { useSharedBrowserState as useStored } from "./use-shared-browser-state";
 import { usePublicWebsite } from "./public-website";
 import { isEventDate } from "./public-validation";
+import { validateAppliedTableEstimate } from "./table-planning";
 import { assertBlockChanges, assertOrderChanges, assertProductChanges, readRentalRecords } from "./rental-integrity";
 import { commitLocalBatch, type LocalBatchWrite } from "./local-batch";
 import { calculateInventoryUsage } from "./inventory-allocation";
@@ -188,7 +189,8 @@ function useRentalState() {
   const [cart, setCart] = useStored<CartLine[]>("gardenia-cart-v1", [], saved => saved.filter(line => typeof line.productId === "string" && Number.isSafeInteger(line.quantity) && line.quantity > 0));
   const [eventDate, setEventDate] = useStored<string>("gardenia-date-v1", "");
   const [address, setAddress] = useStored<string>("gardenia-address-v1", "");
-  const [eventPlan, setEventPlan] = useStored<EventPlan>("gardenia-event-plan-v1", defaultEventPlan);
+  const [eventPlan, storeEventPlan] = useStored<EventPlan>("gardenia-event-plan-v1", defaultEventPlan, validateAppliedTableEstimate);
+  const setEventPlan = (next: SetStateAction<EventPlan>) => storeEventPlan(previous => validateAppliedTableEstimate(typeof next === "function" ? next(previous) : next));
   // Orphaned holds need review, not silent deletion during a catalog migration.
   const [storedBlocks, storeBlocks, adoptBlocks] = useStored<InventoryBlock[]>("gardenia-inventory-blocks-v1", []);
   const blocks = useLocalContent ? storedBlocks : content?.blocks ?? emptyBlocks;
