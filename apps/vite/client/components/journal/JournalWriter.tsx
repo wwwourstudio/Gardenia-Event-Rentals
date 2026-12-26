@@ -9,6 +9,8 @@ import { JournalToolbar } from "./JournalToolbar";
 import { JournalInspector } from "./JournalInspector";
 import { JournalMediaPicker } from "./JournalMediaPicker";
 import { JournalDialog } from "./JournalDialog";
+import { JournalTitleComparison } from "./JournalTitleComparison";
+import { prepareTitleComparison } from "../../lib/journal-title-comparison";
 import { JournalStory } from "./JournalStory";
 import { JournalPublishDialog } from "./JournalPublishDialog";
 import { journalPublicationErrors, resolveJournalSchedule } from "../../lib/journal-publication";
@@ -19,6 +21,7 @@ export function JournalWriter({ initialPost }: { initialPost: JournalPost }) {
   const [saveState, setSaveState] = useState("saved"); const [focus, setFocus] = useState(false); const [settings, setSettings] = useState(() => window.matchMedia("(min-width: 1536px)").matches);
   const [preview, setPreview] = useState(false); const [publish, setPublish] = useState(false); const [media, setMedia] = useState<"cover" | "inline" | null>(null); const [notice, setNotice] = useState("");
   const [unpublish, setUnpublish] = useState(false);
+  const [comparisonTitle, setComparisonTitle] = useState<string | null>(null);
   const dirty = useRef(false); const postRef = useRef(post); postRef.current = post;
   const discardOnLeave = useRef(false);
   const baseUpdatedAt = useRef(initialPost.updatedAt);
@@ -79,6 +82,16 @@ export function JournalWriter({ initialPost }: { initialPost: JournalPost }) {
     return () => { document.removeEventListener("keydown", key); window.removeEventListener("beforeunload", unload); document.removeEventListener("click", guard, true); if (dirty.current && !discardOnLeave.current) saveRef.current({ ...postRef.current, updatedAt: new Date().toISOString() }); };
   }, []);
   const restore = (snapshot: PostContent) => { patch(snapshot); editor?.commands.setContent(snapshot.content, { emitUpdate: false }); setNotice("Revision restored to your draft. Publish separately to update the local Journal."); };
+  const approveComparedTitle = (candidate: string) => {
+    if (comparisonTitle === null || peerConflict || journal.storageError) return false;
+    const current = postRef.current;
+    const next = prepareTitleComparison(current, comparisonTitle, candidate, new Date().toISOString(), crypto.randomUUID(), postSnapshot);
+    if (!next) return false;
+    if (!saveVersion(next)) { setSaveState("error"); return false; }
+    dirty.current = false; postRef.current = next; setPost(next); setSaveState("saved");
+    setNotice("Proposed title saved to your draft. The original is in story revisions. Publishing remains separate.");
+    return true;
+  };
   const errors = journalPublicationErrors(post, journal.posts, post.id);
   const publishPost = (scheduledAt: string) => {
     if (errors.length) return;
@@ -121,12 +134,13 @@ export function JournalWriter({ initialPost }: { initialPost: JournalPost }) {
     {peerConflict && !journal.storageError && <p role="alert" className="type-body border-b border-border bg-warning px-ds-lg py-ds-md text-warning-foreground">This story changed or was removed in another tab. Your open writing is preserved here. Export a copy before returning to the library; saving will not overwrite the newer record.</p>}
     <div id="journal-editor-grid" data-settings={settings} className="owner-editor-grid grid min-w-0 items-start data-[settings=true]:xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0"><JournalToolbar editor={editor} onImage={() => setMedia("inline")} />
-        <div className="bg-muted/30 p-ds-md lg:p-ds-xl"><div className="journal-editor-document mx-auto min-h-[65vh] max-w-4xl border border-border bg-background px-ds-lg py-ds-xl lg:px-ds-xl"><p className="type-caption mb-ds-xl text-muted-foreground">{`THE GARDENIA JOURNAL / ${post.category.toUpperCase()}`}</p><label className="ds-field mb-ds-xl"><span className="ds-field-label mb-ds-sm text-muted-foreground">Story title</span><textarea id="journal-story-title" className="journal-title-input owner-page-title min-h-24 w-full border-0 bg-transparent p-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-ring" placeholder="Give your story a title…" value={post.title} onChange={event => patch({ title: event.target.value })} maxLength={180} rows={2} /></label><EditorContent editor={editor} /></div></div>
+        <div className="bg-muted/30 p-ds-md lg:p-ds-xl"><div className="journal-editor-document mx-auto min-h-[65vh] max-w-4xl border border-border bg-background px-ds-lg py-ds-xl lg:px-ds-xl"><p className="type-caption mb-ds-xl text-muted-foreground">{`THE GARDENIA JOURNAL / ${post.category.toUpperCase()}`}</p><label className="ds-field mb-ds-xl"><span className="ds-field-label mb-ds-sm text-muted-foreground">Story title</span><textarea id="journal-story-title" className="journal-title-input owner-page-title min-h-24 w-full border-0 bg-transparent p-0 text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-2 focus-visible:outline-ring" placeholder="Give your story a title…" value={post.title} onChange={event => patch({ title: event.target.value })} maxLength={180} rows={2} /></label><button type="button" onClick={() => setComparisonTitle(postRef.current.title)} className="type-caption mb-ds-lg inline-flex min-h-11 items-center underline underline-offset-4">Compare title…</button><EditorContent editor={editor} /></div></div>
         <footer className="flex flex-wrap items-center justify-between gap-ds-md border-t border-border bg-background px-ds-lg py-ds-md"><output className="type-caption text-muted-foreground">{`${wordCount(post.content)} words · ${readingTime(post.content)}`}</output><span className="type-caption text-muted-foreground">Ctrl / ⌘ S to save a checkpoint</span>{post.published && <Link to={`/journal/${post.published.slug}`} className="type-caption inline-flex min-h-11 items-center gap-ds-sm underline underline-offset-4">View published version <ArrowUpRight size={14} /></Link>}</footer>
       </div>
       {settings && <JournalInspector post={post} patch={patch} onImage={() => setMedia("cover")} restore={restore} onHeading={goToHeading} onUnpublish={() => setUnpublish(true)} onClose={returnToWriting} />}
     </div>
     {media && <JournalMediaPicker onClose={() => setMedia(null)} onSelect={(image, caption) => { if (media === "cover") patch({ cover: image.src, coverAlt: image.alt }); else editor?.chain().focus().insertContent({ type: "image", attrs: { src: image.src, alt: image.alt, caption } }).run(); setMedia(null); }} />}
+    {comparisonTitle !== null && <JournalTitleComparison original={comparisonTitle} blocked={peerConflict || !!journal.storageError} onClose={() => setComparisonTitle(null)} onApprove={approveComparedTitle} />}
     {preview && <JournalDialog title="Story preview · Unpublished changes" onClose={() => setPreview(false)} wide><JournalStory story={postSnapshot(post)} preview /></JournalDialog>}
     {publish && <JournalPublishDialog post={post} errors={errors} saveError={journal.storageError} onClose={() => setPublish(false)} onPublish={publishPost} />}
     {unpublish && <JournalDialog title={post.status === "scheduled" ? "Cancel this schedule?" : "Return this story to draft?"} onClose={() => setUnpublish(false)}><div className="p-ds-xl"><p className="type-body text-muted-foreground">{post.status === "scheduled" && post.published ? "The scheduled update will be canceled. The previous published version stays on the local Journal." : "The story will leave this browser’s Journal. Your writing and revisions remain available as a draft."}</p>{journal.storageError && <p role="alert" className="type-body mt-ds-md text-destructive">{journal.storageError}</p>}<div className="mt-ds-xl flex flex-wrap justify-end gap-ds-sm"><button type="button" className="ds-button ds-button-secondary min-h-12" onClick={() => setUnpublish(false)}>Keep as it is</button><button type="button" className="ds-button ds-button-primary min-h-12" onClick={returnToDraft}>{post.status === "scheduled" ? "Cancel schedule" : "Return to draft"}</button></div></div></JournalDialog>}

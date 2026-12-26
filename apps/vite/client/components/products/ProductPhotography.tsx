@@ -2,28 +2,19 @@ import { useState } from "react";
 import { Info, Link2, Plus } from "lucide-react";
 import { ImageUpload } from "../ImageUpload";
 import type { Product } from "../../lib/rental-store";
+import { studioFrameGeometry, type FrameSpacing } from "../../lib/product-white-frame";
 
-// Local framing only: no segmentation, color adjustment, external image fetch or generation.
-function studioFrameGeometry(width: number, height: number) {
-  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || Math.max(width, height) > 1100) throw new Error("Use a photo prepared by the local uploader.");
-  const side = Math.min(1100, Math.ceil(Math.max(width, height) / 0.88));
-  const scale = Math.min(1, side * 0.88 / Math.max(width, height));
-  const drawWidth = Math.max(1, Math.round(width * scale));
-  const drawHeight = Math.max(1, Math.round(height * scale));
-  return { side, drawWidth, drawHeight, x: Math.floor((side - drawWidth) / 2), y: Math.floor((side - drawHeight) / 2) };
-}
-
-async function prepareStudioFrame(source: string) {
+async function prepareStudioFrame(source: string, spacing: FrameSpacing) {
   if (!source.startsWith("data:image/jpeg;base64,") || source.length > 2_000_000) throw new Error("Upload the actual item using Browse images before preparing a local preview.");
   const image = new Image();
   image.src = source;
   await image.decode();
-  const frame = studioFrameGeometry(image.naturalWidth, image.naturalHeight);
+  const frame = studioFrameGeometry(image.naturalWidth, image.naturalHeight, spacing);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = frame.side;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("This browser cannot prepare a studio preview.");
-  context.fillStyle = "#fbf8f2";
+  context.fillStyle = "#ffffff";
   context.fillRect(0, 0, frame.side, frame.side);
   context.drawImage(image, frame.x, frame.y, frame.drawWidth, frame.drawHeight);
   const result = canvas.toDataURL("image/jpeg", 0.68);
@@ -38,21 +29,21 @@ export function ProductPhotography({ draft, onChange, onBusyChange }: { draft: P
   const [briefStatus, setBriefStatus] = useState("");
   const [framing, setFraming] = useState(false);
   const [frameError, setFrameError] = useState("");
-  const [framePreview, setFramePreview] = useState<{ source: string; result: string } | null>(null);
+  const [framePreview, setFramePreview] = useState<{ source: string; result: string; spacing: FrameSpacing } | null>(null);
   const images = Array.from(new Set([draft.image, ...(draft.images ?? [])].filter(Boolean)));
   const localCover = images[0]?.startsWith("data:image/jpeg;base64,");
   const validPreview = framePreview && images[0] === framePreview.source ? framePreview : null;
-  const previewFrame = async () => {
+  const previewFrame = async (spacing: FrameSpacing = "standard") => {
     if (busy || framing || !localCover) return;
     const source = images[0];
     setFrameError(""); setFramePreview(null); setFraming(true); onBusyChange(true);
-    try { setFramePreview({ source, result: await prepareStudioFrame(source) }); }
+    try { setFramePreview({ source, result: await prepareStudioFrame(source, spacing), spacing }); }
     catch (failure) { setFrameError(failure instanceof Error ? failure.message : "Could not prepare this photo."); }
     finally { setFraming(false); onBusyChange(false); }
   };
   const copyBrief = async () => {
     try {
-      await navigator.clipboard.writeText(`Product: ${draft.name || "Unnamed rental"}. ${draft.description}\n${draft.dimensions}\nPhotograph the exact item using authorized references. Very light gray background, soft studio lighting, consistent scale. Capture front, left, right and back. Preserve shape, material, finish and proportions; do not invent unseen details or add accessories. Verify all views against the real item before use.`);
+      await navigator.clipboard.writeText(`Product: ${draft.name || "Unnamed rental"}. ${draft.description}\n${draft.dimensions}\nPhotograph the exact item using authorized references. Pure white background, soft studio lighting, consistent scale. Capture front, left, right and back. Preserve shape, material, finish and proportions; do not invent unseen details or add accessories. Verify all views against the real item before use.`);
       setBriefStatus("Photography brief copied. No images were generated.");
     } catch { setBriefStatus("Could not copy. Use the capture instructions below; no images were generated."); }
   };
@@ -69,7 +60,7 @@ export function ProductPhotography({ draft, onChange, onBusyChange }: { draft: P
   return <div className="space-y-ds-xl">
     <section className="border border-border bg-secondary p-ds-lg lg:p-ds-xl" aria-labelledby="source-photo-brief">
       <div className="flex flex-wrap items-center justify-between gap-ds-md"><h3 id="source-photo-brief" className="type-label text-xl">Four-view photography brief</h3><span className="type-caption border border-border bg-background px-ds-sm py-ds-xs">Generation · Not connected</span></div>
-      <p className="type-body mt-ds-sm text-muted-foreground">Use the exact item on a very light gray background, with soft studio lighting and consistent scale. These are requested views, not verified image labels.</p>
+      <p className="type-body mt-ds-sm text-muted-foreground">Use the exact item on a white background, with soft studio lighting and consistent scale. These are requested views, not verified image labels.</p>
       <ol className="mt-ds-lg grid grid-cols-2 gap-ds-md sm:grid-cols-4" aria-label="Requested photograph order">
         <li className="type-label border-t border-border pt-ds-md">01 · Front</li>
         <li className="type-label border-t border-border pt-ds-md">02 · Left</li>
@@ -84,20 +75,21 @@ export function ProductPhotography({ draft, onChange, onBusyChange }: { draft: P
       <ImageUpload id="product-photo-upload" label="Drop your product photography here" images={images} onChange={next => { setFramePreview(null); setFrameError(""); onChange(next); }} disabled={framing} onBusyChange={value => { setBusy(value); onBusyChange(value); }} />
       <p className="type-caption mt-ds-md text-muted-foreground">The first photo is your cover. Use the arrows to reorder images; additional views appear in the product gallery.</p>
       <div className="mt-ds-lg border-t border-border pt-ds-lg">
-        <h4 className="type-label">Ivory studio frame</h4>
-        <p className="type-caption mt-ds-xs text-muted-foreground">Local canvas preview: adds an ivory border around the uploaded cover without removing its background, altering the item or generating a new view.</p>
-        <button type="button" disabled={busy || framing || !localCover} onClick={() => { void previewFrame(); }} className="ds-button ds-button-secondary mt-ds-md">{framing ? "Preparing preview…" : "Match catalog style"}</button>
+        <h4 className="type-label">White studio framing</h4>
+        <p className="type-caption mt-ds-xs text-muted-foreground">Local canvas preview: fits the entire uploaded cover within a white border. It does not remove the existing photo background, relight the object, or generate new details or views.</p>
+        <button type="button" disabled={busy || framing || !localCover} onClick={() => { void previewFrame(); }} className="ds-button ds-button-secondary mt-ds-md">{framing ? "Preparing preview…" : "Preview white framing"}</button>
         {!localCover && <p className="type-caption mt-ds-sm text-muted-foreground">Upload the actual product photo first. Hosted photos are not fetched for this preview.</p>}
         {frameError && <p role="alert" className="type-caption mt-ds-sm text-destructive">{frameError}</p>}
         {validPreview && <div className="mt-ds-md">
           <div className="grid grid-cols-2 gap-ds-md">
             <figure><img src={validPreview.source} alt="Original product photograph" className="aspect-square w-full bg-secondary object-contain" /><figcaption className="type-caption mt-ds-xs">Original</figcaption></figure>
-            <figure><img src={validPreview.result} alt="Product photograph with ivory studio framing" className="aspect-square w-full object-contain" /><figcaption className="type-caption mt-ds-xs">Local preview</figcaption></figure>
+            <figure><img src={validPreview.result} alt="Product photograph with white studio framing" className="aspect-square w-full object-contain" /><figcaption className="type-caption mt-ds-xs">{validPreview.spacing === "standard" ? "Standard white margin" : "Tighter white margin"}</figcaption></figure>
           </div>
-          <p className="type-caption mt-ds-sm text-muted-foreground">Review this against the actual item. Adding it to the draft preserves the original; nothing is saved or published by this preview.</p>
+          <p className="type-caption mt-ds-sm text-muted-foreground">Compare with the actual item. Use the framed copy as the cover only if it matches. The uploaded, browser-prepared original stays in the gallery; this does not preserve the full-resolution camera file. Your product Save action remains separate.</p>
           <div className="mt-ds-md flex flex-wrap gap-ds-sm">
-            <button type="button" disabled={busy || framing || images.length >= 4 || images.includes(validPreview.result)} className="ds-button ds-button-primary" onClick={() => { if (images.length < 4 && !images.includes(validPreview.result) && images[0] === validPreview.source) { onChange([...images, validPreview.result]); setFramePreview(null); } }}>Add framed copy to draft</button>
-            <button type="button" className="ds-button ds-button-secondary" onClick={() => { setFramePreview(null); }}>Discard preview</button>
+            <button type="button" disabled={busy || framing || images.length >= 4 || images.includes(validPreview.result)} className="ds-button ds-button-primary" onClick={() => { if (images.length < 4 && !images.includes(validPreview.result) && images[0] === validPreview.source) { onChange([validPreview.result, ...images]); setFramePreview(null); } }}>Use framed copy as cover</button>
+            <button type="button" disabled={busy || framing} className="ds-button ds-button-secondary" onClick={() => { void previewFrame(validPreview.spacing === "standard" ? "closer" : "standard"); }}>{validPreview.spacing === "standard" ? "Try tighter framing" : "Try standard framing"}</button>
+            <button type="button" className="ds-button ds-button-secondary" onClick={() => { setFramePreview(null); }}>Keep original</button>
           </div>
           {images.length >= 4 && <p className="type-caption mt-ds-sm text-muted-foreground">Four photos already supplied. Remove a photo before creating another draft copy.</p>}
         </div>}
