@@ -54,10 +54,15 @@ export function searchPublicCatalog(catalog: PublicSearchResult[], query: string
  * Only an already-active, runtime-checked JEPA checkpoint may refine ranking. */
 export function suggestPublicSearches(catalog: PublicSearchResult[], query: string, context: string, scorer?: MetadataScorer): SearchIdea[] {
   const candidates = new Map<string, SearchIdea>();
+  const labels = new Set<string>();
   const add = (label: string, value = label, className = "search-idea-content") => {
-    if (!label.trim() || label.length > 42 || normalizeSearch(value) === normalizeSearch(query)) return;
-    const key = normalizeSearch(value);
-    if (!candidates.has(key)) candidates.set(key, { label, query: value, className });
+    const labelKey = normalizeSearch(label);
+    const key = searchTerms(value);
+    // Alias and catalog metadata can otherwise produce two visually identical
+    // chips (e.g. Candlelight -> candle and Candlelight -> candlelight).
+    if (!labelKey || label.length > 42 || !key || key === searchTerms(query) || labels.has(labelKey) || candidates.has(key)) return;
+    labels.add(labelKey);
+    candidates.set(key, { label, query: value, className });
   };
   if (catalog.some(item => matchesSearch("candle", metadata(item)))) add("Candlelight", "candle", "search-idea-candlelight");
   if (catalog.some(item => matchesSearch("arch", metadata(item)))) add("Arches", "arch", "search-idea-arches");

@@ -65,6 +65,44 @@ try {
    await cards().first().waitFor();
    checks.push({name:'public-product-details',status:'pass',count:paths.size});
  });
+ await record('custom-inspiration-local-selection',async()=>{
+   await go('/custom-pieces',page.locator('#custom-request-heading'));
+   const input=page.locator('#custom-inspiration');
+   const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=24;canvas.height=18;const context=canvas.getContext('2d');context.fillStyle='#5c6781';context.fillRect(0,0,24,18);return canvas.toDataURL('image/png').split(',')[1];});
+   const upload=()=>input.setInputFiles({name:'synthetic-reference.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+   await upload();await page.getByRole('img',{name:'Uploaded reference 1',exact:true}).waitFor();
+   await upload();await page.getByText('Duplicate images were skipped. Your existing images have been kept.',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('img',{name:/Uploaded reference/}).count(),1);
+   await page.getByRole('button',{name:'Remove image 1',exact:true}).click();assert.equal(await page.getByRole('img',{name:/Uploaded reference/}).count(),0);
+   // No form submission, customer identifiers, remote upload or inquiry.
+ });
+ await record('quote-stable-line-order',async()=>{
+   const add=async(name,quantity)=>{
+     await go('/rentals',page.getByRole('region',{name:'Rental results'}));
+     await page.locator('#collection-search').fill(name);
+     await page.getByRole('link',{name,exact:true}).click();
+     await page.locator('#product-event-date').waitFor();
+     const date=new Date();date.setDate(date.getDate()+7);
+     await page.locator('#product-event-date').fill(date.toISOString().slice(0,10));
+     await page.locator('#product-quantity').fill(String(quantity));
+     await page.getByRole('button',{name:'Add to my quote',exact:true}).click();
+     await page.getByText(`${quantity} added. Your celebration is taking shape.`,{exact:true}).waitFor();
+   };
+   const first='Gold Infinity Chair',second='Gold Infinity Table';
+   await add(first,1);await add(second,1);
+   const lines=page.locator('#quote-items-heading').locator('..').locator('..');
+   await go('/quote',page.locator('#quote-items-heading'));
+   const titles=()=>lines.locator('li h3').allTextContents();
+   assert.deepEqual(await titles(),[first,second]);
+   const quantity=page.getByRole('spinbutton',{name:`Quantity of ${first}`,exact:true});
+   await quantity.fill('2');await page.waitForFunction(()=>document.querySelector('[aria-label="Quantity of Gold Infinity Chair"]')?.getAttribute('aria-valuenow')==='2');
+   assert.deepEqual(await titles(),[first,second]);assert(await quantity.evaluate(el=>document.activeElement===el));
+   await add(first,1);await go('/quote',page.locator('#quote-items-heading'));
+   assert.deepEqual(await titles(),[first,second]);assert.equal(await quantity.inputValue(),'3');
+   await page.getByRole('button',{name:`Remove ${first} from quote`,exact:true}).click();await page.getByRole('button',{name:`Remove ${second} from quote`,exact:true}).click();
+   assert.deepEqual(await titles(),[]);
+   // Only synthetic local selections; no request submission or payment.
+ });
  await record('planner-150-guests',async()=>{
    await go('/planner',page.locator('#planner-guests'));
    await page.locator('#planner-guests').fill('150');
