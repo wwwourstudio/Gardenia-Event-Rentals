@@ -15,6 +15,7 @@ import {
 
 type Saved = { checkpoint: JepaCheckpoint | null; enabled: boolean; raw?: string | null; warning?: string };
 const AUTOMATIC_KEY = "gardenia-jepa-automatic-v1";
+const LEARNED_OPT_IN_KEY = "gardenia-jepa-learned-opt-in-v1";
 function readAutomatic() {
   return readJepaAutomatic(() => localStorage.getItem(AUTOMATIC_KEY));
 }
@@ -25,7 +26,7 @@ function readSaved(): Saved {
     if (!raw) return { checkpoint: null, enabled: false, raw };
     const parsed = JSON.parse(raw);
     if (!parsed || !isJepaCheckpoint(parsed.checkpoint)) return { checkpoint: null, enabled: false, raw, warning: "The saved model could not be read. Train a new checkpoint to replace it; ordinary gallery suggestions still work." };
-    return { checkpoint: parsed.checkpoint, enabled: parsed.enabled === true, raw };
+    return { checkpoint: parsed.checkpoint, enabled: parsed.enabled === true && (readAutomatic() || readJepaAutomatic(() => localStorage.getItem(LEARNED_OPT_IN_KEY))), raw };
   } catch {
     return { checkpoint: null, enabled: false, raw, warning: "Saved weights are unavailable. You can train for this session; allow browser storage to keep them after a reload." };
   }
@@ -179,7 +180,7 @@ function useBrowserJepaState() {
   useEffect(() => () => { clearWatchdog(); running.current?.worker.terminate(); }, [clearWatchdog]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key !== JEPA_STORAGE_KEY && event.key !== AUTOMATIC_KEY && event.key !== null) return;
+      if (event.key !== JEPA_STORAGE_KEY && event.key !== AUTOMATIC_KEY && event.key !== LEARNED_OPT_IN_KEY && event.key !== null) return;
       try { if (event.storageArea !== localStorage) return; } catch { return; }
       const saved = readSaved();
       const automaticNow = readAutomatic();
@@ -191,7 +192,10 @@ function useBrowserJepaState() {
         clearWatchdog(); running.current?.worker.terminate(); running.current = null;
         setTraining(false); setPaused(false); setControlPending(false); setPoints([]);
       }
-      if (saved.raw === savedRaw.current) return;
+      if (saved.raw === savedRaw.current) {
+        if (event.key === LEARNED_OPT_IN_KEY) setEnabled(saved.enabled);
+        return;
+      }
       if (unsavedModel.current) {
         setModelConflict(true); setEnabled(false); automaticRef.current = false; setAutomaticEnabled(false);
         setStorageWarning("Another tab changed the saved model while this tab has unsaved weights. Learned ordering is off. Export these weights before reloading; neither copy was overwritten.");
@@ -288,6 +292,8 @@ function useBrowserJepaState() {
     if (running.current || !checkpoint || (next && (!usable || runtimeChecking || !!runtimeError || modelConflict || review.reviewConflict))) return;
     if (!next && automaticRef.current) setAutomatic(false);
     if (!persist(checkpoint, next)) return;
+    try { localStorage.setItem(LEARNED_OPT_IN_KEY, next ? "on" : "off"); }
+    catch { setStorageWarning("Learned ordering choice applies in this tab only; storage permission is required to preserve it."); }
     setNotice(next ? "Experimental learned similarity is now a small signal in gallery and Journal ordering. Rental eligibility and quotes are unchanged." : "Gallery and Journal ordering now use their ordinary text-matching rules only.");
     recordEvent("recommendation", next ? "Learned ordering enabled" : "Learned ordering disabled", next ? "Local metadata similarity and approved preference weights are eligible for gallery ranking. No recommendation quality improvement is implied." : "Returned to the original styling rules. Review decisions are retained, but the learned model is not used.");
   };
@@ -297,7 +303,7 @@ function useBrowserJepaState() {
     catch { setStorageWarning("Browser storage could not be cleared, so the checkpoint was kept. Allow storage access and try again."); return false; }
     // Do not persist the old checkpoint while turning off automatic mode.
     automaticRef.current = false; setAutomaticEnabled(false); setManualRuntimeRequested(false);
-    try { localStorage.setItem(AUTOMATIC_KEY, "off"); setAutomaticWarning(""); }
+    try { localStorage.setItem(AUTOMATIC_KEY, "off"); localStorage.setItem(LEARNED_OPT_IN_KEY, "off"); setAutomaticWarning(""); }
     catch { setAutomaticWarning("Automatic mode is off in this tab only. Allow browser storage to retain that choice after reload."); }
     setCheckpoint(null); setEnabled(false); setModelConflict(false); setPoints([]); setError(""); setStorageWarning(""); setPaused(false); setControlPending(false);
     setNotice("Model reset. Automatic mode is off until you resume it. Your gallery likes, event details, account, and quote are unchanged.");
@@ -337,6 +343,7 @@ function useBrowserJepaState() {
       setError("");
     } else {
       setManualRuntimeRequested(false);
+      try { localStorage.setItem(LEARNED_OPT_IN_KEY, "off"); } catch { /* checkpoint disable below still applies */ }
       stop();
       if (checkpoint) persist(checkpoint, false);
     }
