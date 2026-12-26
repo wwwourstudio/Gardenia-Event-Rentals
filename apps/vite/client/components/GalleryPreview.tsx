@@ -21,8 +21,8 @@ export function GalleryPreview() {
     </div>
     <details className="group mt-ds-sm max-w-xl">
       <summary className="type-caption inline-flex min-h-11 cursor-pointer list-none items-center gap-ds-sm text-muted-foreground"><span>Inspiration preferences</span><ChevronDown size={14} className="shrink-0 group-open:rotate-180" aria-hidden="true" /></summary>
-      <p className="type-body mt-ds-sm text-muted-foreground">Saved preferences guide Atelier suggestions, not availability or reservations.</p>
-      <button type="button" aria-pressed={taste.enabled} onClick={toggle} className="type-label mt-ds-sm min-h-11 text-left underline underline-offset-4">{taste.enabled ? "Turn personalization off" : "Turn personalization on"}</button>
+      <p className="type-body mt-ds-sm text-muted-foreground">Controls gallery photo ranking only. Atelier and search preferences are unchanged.</p>
+      <button type="button" aria-pressed={taste.enabled} onClick={toggle} className="type-label mt-ds-sm min-h-11 text-left underline underline-offset-4">{taste.enabled ? "Pause photo personalization" : "Resume photo personalization"}</button>
     </details>
   </section>;
 }
