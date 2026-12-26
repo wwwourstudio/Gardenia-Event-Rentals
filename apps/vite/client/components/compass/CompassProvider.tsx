@@ -38,3 +38,10 @@ export function useCompass() {
   if (!value) throw new Error("CompassProvider is required");
   return value;
 }
+
+// Detailed tools share the same plan but own navigation in their URL.
+// Override only the panel action, never the global wizard/dialog state.
+export function CompassToolNavigation({ children, view, onNavigate }: { children: ReactNode; view: CompassView; onNavigate: (next: CompassView) => void }) {
+  const compass = useCompass();
+  return <CompassContext.Provider value={{ ...compass, view, setView: onNavigate }}>{children}</CompassContext.Provider>;
+}
