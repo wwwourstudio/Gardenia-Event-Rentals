@@ -2,6 +2,13 @@ import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import path from "path"
+import deployment from "./client/lib/deployment-config.json"
+import developerConfig from "../../firebase-applet-config.json"
+import { assertPreviewBuild } from "./client/lib/deployment-resolver"
+
+// A non-null client release must not start with unqualified owner storage.
+// Do this on both build and developer-server startup, before SDK initialization.
+assertPreviewBuild(deployment, developerConfig)
 
 // Pre-bundle deps at startup so Vite doesn't re-run esbuild mid-session when
 // the agent writes code that imports a new lib — the re-optimize bumps the

@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {inspectHandoff} from './owner-handoff-preflight.mjs';
+const c={apiKey:'synthetic-firebase-web-key',authDomain:'example-owner.firebaseapp.com',projectId:'example-owner',appId:'1:12345:web:abcd1234'};
+const args={expectedProject:'example-owner',ownerEmail:'owner@example.com',customDomain:'example.com',studioConfig:c,publicConfig:{...c},rulesText:'synthetic rules candidate, not a verified policy'};
+assert.equal(inspectHandoff(args).status,'configuration_candidate');
+assert.equal(inspectHandoff(args).remaining.length,6);
+for(const patch of [{expectedProject:'gen-lang-client-0310147797'},{ownerEmail:'wwwourstudio@gmail.com'},{publicConfig:null},{studioConfig:{...c,projectId:'other-project'}},{publicConfig:{...c,appId:'1:54321:web:different'}},{rulesText:"request.auth.token.email == 'wwwourstudio@gmail.com'"},{customDomain:'https://example.com'},{rulesText:''}])assert.equal(inspectHandoff({...args,...patch}).status,'blocked');
+const r=inspectHandoff({...args,publicConfig:{...c,apiKey:'different'}});
+assert.ok(r.missing.includes('matchingApp'));
+console.log('10 local configuration controls passed; LIVE readiness not asserted.');
