@@ -47,3 +47,13 @@ const settled = deriveAxiomPreflight(passing);
 assert.equal(settled.nextQuestion, null);
 assert.equal(settled.status, 'ready_for_validation');
 console.log(`Axiom preflight: ${combinations} exhaustive status combinations, ${malformed.length} malformed controls, exact sparse questions and upstream Git blob verified.`);
+
+// A disconnected, throwing or malformed Axiom evaluator cannot remove a
+// locally validated unresolved question or throw the quote review table.
+const review = passing.map(check => check.id === 'stock' ? { ...check, state: 'blocked' } : check);
+const baseline = deriveAxiomPreflight(review);
+for (const unavailable of [null, () => { throw new Error('offline'); }, () => null, () => ({ status: 'ready_for_validation', missing: 0, questions: [] }), () => ({ status: 'needs_input', missing: 1, questions: [{ id: 'stock', question: 'Unverified claim' }] })]) {
+  assert.deepEqual(deriveAxiomPreflight(review, unavailable), baseline);
+  assert.equal(deriveAxiomPreflight(passing, unavailable).nextQuestion, null);
+}
+console.log('Axiom optional fallback: 5 unavailable/malformed evaluators, 10 exact local results.');

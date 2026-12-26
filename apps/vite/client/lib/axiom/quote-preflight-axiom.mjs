@@ -19,7 +19,7 @@ const manualReview = () => ({
   nextQuestion: 'Review the preflight checks.',
 });
 
-export function deriveAxiomPreflight(checks) {
+export function deriveAxiomPreflight(checks, evaluator = evaluateBrief) {
   if (!Array.isArray(checks) || checks.length !== required.length) return manualReview();
   const accepted = Object.create(null);
   for (const check of checks) {
@@ -27,7 +27,18 @@ export function deriveAxiomPreflight(checks) {
       !allowedStates.has(check.state) || Object.hasOwn(accepted, check.id)) return manualReview();
     accepted[check.id] = check.state === 'pass';
   }
+  // Derive the exact local answer before consulting optional Axiom. The same
+  // approved question text and actual local statuses remain usable on failure.
+  const questions = required.filter(field => !accepted[field.id]).map(({ id, question }) => ({ id, question }));
+  const local = { status: questions.length ? 'needs_input' : 'ready_for_validation', missing: questions.length, questions };
+  try {
+    const result = evaluator(required, accepted);
+    // Never let optional output redefine trusted checks or their questions.
+    if (result?.status === local.status && result.missing === local.missing && Array.isArray(result.questions) && result.questions.length === questions.length &&
+        result.questions.every((question, index) => question?.id === questions[index].id && question.question === questions[index].question)) {
+      return { ...local, nextQuestion: questions[0]?.question ?? null };
+    }
+  } catch { /* Axiom is advisory, never a required dependency. */ }
   // A passed local check is not a business approval, reservation, or proof of live availability.
-  const result = evaluateBrief(required, accepted);
-  return { ...result, nextQuestion: result.questions[0]?.question ?? null };
+  return { ...local, nextQuestion: questions[0]?.question ?? null };
 }
