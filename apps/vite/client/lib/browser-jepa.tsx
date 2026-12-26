@@ -113,7 +113,9 @@ function useBrowserJepaState(recommendationOpen: boolean) {
   const stale = !!checkpoint && !loading && checkpoint.corpusKey !== corpus.key;
   const usable = !!checkpoint && !loading && !galleryError && !stale && checkpoint.metrics.spread >= 0.025;
   const runtimeVersion = `${corpus.key}:${checkpoint?.trainedAt || "none"}:${usable}:${runtimeRevision}`;
-  const scope = browserJepaScope(pathname, recommendationOpen, enabled && usable && !modelConflict && !review.reviewConflict);
+  const [editorialRequested, setEditorialRequested] = useState(false);
+  const editorialEligible = enabled && usable && !modelConflict && !review.reviewConflict;
+  const scope = browserJepaScope(pathname, recommendationOpen, editorialEligible, editorialRequested);
   const runtimeChecking = scope.checkRuntime && !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
   const runtimeError = runtime.key === runtimeVersion && runtime.state === "failed" ? runtime.error : "";
   const active = scope.useLearned && enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
@@ -364,6 +366,7 @@ function useBrowserJepaState(recommendationOpen: boolean) {
     checkpoint, training, paused, controlPending, active, usable, stale, loading, galleryError, corpus,
     automatic, setAutomatic, automaticWarning,
     runtimeChecking, runtimeError, runtimeCheck: runtime.key === runtimeVersion ? runtime.result : undefined,
+    editorialEligible, setEditorialRequested,
     recheckRuntime: () => setRuntimeRevision(previous => previous + 1),
     history: training ? points : checkpoint?.history || [],
     epoch: points[points.length - 1]?.epoch || 0,
