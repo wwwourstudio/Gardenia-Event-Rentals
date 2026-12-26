@@ -6,6 +6,7 @@ import { journalMetadata } from "./journal-metadata";
 import { useJepaReview } from "./jepa-review";
 import { useJepaModeration } from "./jepa-moderation";
 import { checkJepaRuntime, type JepaRuntimeCheck } from "./jepa-worker-client";
+import { browserJepaScope } from "./browser-jepa-scope";
 import {
   JEPA_CONFIG, JEPA_STORAGE_KEY, corpusFingerprint, hashMetadata, isJepaCheckpoint,
   explainJepaMetadata, metadataTokens,
@@ -30,7 +31,7 @@ function readSaved(): Saved {
     return { checkpoint: null, enabled: false, raw, warning: "Saved weights are unavailable. You can train for this session; allow browser storage to keep them after a reload." };
   }
 }
-function useBrowserJepaState() {
+function useBrowserJepaState(recommendationOpen: boolean) {
   const { pathname } = useLocation();
   const { publicAlbums, entries, loading, error: galleryError } = useGallery();
   const { publicPosts } = useJournal();
@@ -112,12 +113,13 @@ function useBrowserJepaState() {
   const stale = !!checkpoint && !loading && checkpoint.corpusKey !== corpus.key;
   const usable = !!checkpoint && !loading && !galleryError && !stale && checkpoint.metrics.spread >= 0.025;
   const runtimeVersion = `${corpus.key}:${checkpoint?.trainedAt || "none"}:${usable}:${runtimeRevision}`;
-  const runtimeChecking = !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
+  const scope = browserJepaScope(pathname, recommendationOpen, enabled && usable && !modelConflict && !review.reviewConflict);
+  const runtimeChecking = scope.checkRuntime && !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
   const runtimeError = runtime.key === runtimeVersion && runtime.state === "failed" ? runtime.error : "";
-  const active = enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
-  const jepaActiveRoute = pathname.startsWith("/inspiration") || pathname.startsWith("/compass-tools") || pathname === "/dashboard/intelligence";
+  const active = scope.useLearned && enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
   useEffect(() => {
-    if (!jepaActiveRoute || loading || galleryError) return;
+    if (!scope.checkRuntime || loading || galleryError) return;
+    if (runtime.key === runtimeVersion && runtime.state === "ready") return;
     const controller = new AbortController();
     setRuntime({ key: runtimeVersion, state: "checking", error: "" });
     void checkJepaRuntime(usable ? checkpoint : null, corpus.documents, controller.signal).then(result => {
@@ -129,7 +131,7 @@ function useBrowserJepaState() {
       recordEvent("error", "Local JEPA connection needs review", message);
     });
     return () => controller.abort();
-  }, [jepaActiveRoute, runtimeVersion, loading, galleryError, recordEvent]);
+  }, [scope.checkRuntime, runtimeVersion, loading, galleryError, recordEvent]);
   const approvedPreferences = useMemo(() => loading || galleryError || review.reviewConflict ? [] : review.preferences.filter(p => p.decision === "approved" && p.sources.some(id => entries.some(entry => entry.id === id && entry.category === p.category && entry.published && publicAlbums.some(album => album.id === entry.galleryId)))), [loading, galleryError, review.reviewConflict, review.preferences, entries, publicAlbums]);
   const mayWriteModel = () => {
     try {
@@ -340,7 +342,7 @@ function useBrowserJepaState() {
   }
   // Only prepare the local metadata worker on dedicated discovery/intelligence
   // routes so the public homepage and storefront stay fast and idle.
-  const automaticScope = jepaActiveRoute;
+  const automaticScope = scope.allowAutomaticTraining;
   useEffect(() => {
     if (!automatic || !automaticScope || loading || galleryError || modelConflict || running.current || error || corpus.documents.length < JEPA_CONFIG.minRecords) return;
     if (checkpoint && !stale) {
@@ -369,8 +371,8 @@ function useBrowserJepaState() {
   };
 }
 const BrowserJepaContext = createContext<ReturnType<typeof useBrowserJepaState> | null>(null);
-export function BrowserJepaProvider({ children }: { children: ReactNode }) {
-  const value = useBrowserJepaState();
+export function BrowserJepaProvider({ children, recommendationOpen = false }: { children: ReactNode; recommendationOpen?: boolean }) {
+  const value = useBrowserJepaState(recommendationOpen);
   return <BrowserJepaContext.Provider value={value}>{children}</BrowserJepaContext.Provider>;
 }
 export function useBrowserJepa() {
