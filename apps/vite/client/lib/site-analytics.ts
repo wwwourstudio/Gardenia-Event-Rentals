@@ -1,10 +1,12 @@
 import { readLocal } from "./studio-data";
+import deployment from "./deployment-config.json";
+import { resolveSiteTracking, type SiteTrackingConfig } from "./deployment-resolver";
 export type Visit = { id: string; path: string; date: string; session: string; source: string; device: string };
-export type SiteConfig = { measurementId: string; siteUrl: string };
+export type SiteConfig = SiteTrackingConfig;
 export const siteConfigKey = "gardenia-site-config-v1";
 export const visitsKey = "gardenia-consented-visits-v1";
 export const consentKey = "gardenia-analytics-consent-v1";
-export function siteConfig() { return readLocal<SiteConfig>(siteConfigKey, { measurementId: "", siteUrl: "" }); }
+export function siteConfig() { return resolveSiteTracking(deployment, readLocal<SiteConfig>(siteConfigKey, { measurementId: "", siteUrl: "" })); }
 export function analyticsAllowed() { try { return localStorage.getItem(consentKey) === "granted"; } catch { return false; } }
 declare global { interface Window { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void } }
 let activeId = "";
