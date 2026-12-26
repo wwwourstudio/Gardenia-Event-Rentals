@@ -71,7 +71,7 @@ export default function Intelligence() {
               <option value="helpers">Local helpers</option>
               <option value="signals">Local feedback</option>
               <option value="evaluate">Safety checks</option>
-              <option value="world">World model</option>
+              <option value="world">Domain map</option>
               <option value="agent">Scenario rehearsal</option>
               <option value="learning">Learning library</option>
               <option value="roadmap">Connection roadmap</option>
