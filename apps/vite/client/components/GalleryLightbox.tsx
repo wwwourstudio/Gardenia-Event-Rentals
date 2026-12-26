@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { lockPageScroll } from "../lib/page-scroll-lock";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Loader2, RotateCcw, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { useWebsitePhotography } from "../lib/website-photography";
+import { admitWarmPhoto, warmAdmittedPhoto, MAX_WARM_ATTEMPTS } from "../lib/photo-prefetch-policy";
 import type { GalleryMoment } from "../lib/gallery-portfolio";
 import "./gallery-viewer.css";
 
@@ -16,6 +18,12 @@ type Props = {
 };
 
 export function GalleryLightbox({ items, initialId, onClose, onPhotoChange, savedIds = [], onToggleSave, feedback = "" }: Props) {
+  const location = useLocation();
+  const { albumEntries } = useWebsitePhotography();
+  const params = new URLSearchParams(location.search);
+  const prefetchPreview = /^\/gallery\/[^/]+\/?$/.test(location.pathname) && params.get("texture-preview") === "1" && params.get("preview") !== "1";
+  const warmed = useRef(new Set<string>());
+  const prefetchInFlight = useRef<AbortController | null>(null);
   const index = Math.max(0, items.findIndex(item => item.id === initialId));
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const [loadedId, setLoadedId] = useState("");
@@ -34,7 +42,32 @@ export function GalleryLightbox({ items, initialId, onClose, onPhotoChange, save
   const failed = failedImages.includes(current.id);
   const loading = loadedId !== current.id && !failed;
   const move = (direction: number) => onPhotoChange(items[(index + direction + items.length) % items.length].id);
-  const requestClose = () => setClosing(true);
+  const stopWarm = () => { prefetchInFlight.current?.abort(); prefetchInFlight.current = null; };
+  const requestClose = () => { stopWarm(); setClosing(true); };
+  const warmIntent = (direction: number) => {
+    if (!prefetchPreview || loading || failed || closing || items.length < 2 || prefetchInFlight.current || warmed.current.size >= MAX_WARM_ATTEMPTS) return;
+    const candidate = items[(index + direction + items.length) % items.length];
+    const publicAlbumId = location.pathname.split("/")[2];
+    const approvedPublic = albumEntries.some(photo => photo.published && photo.galleryId === publicAlbumId && photo.id === candidate.id && photo.image === candidate.image);
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+    const allowed = admitWarmPhoto({ src: candidate.image, approvedPublic }, {
+      origin: window.location.origin, baseUrl: import.meta.env.BASE_URL,
+      visible: document.visibilityState === "visible", online: navigator.onLine,
+      saveData: nav.connection?.saveData, effectiveType: nav.connection?.effectiveType, deviceMemory: nav.deviceMemory,
+    });
+    if (!allowed || warmed.current.has(allowed.url) || performance.getEntriesByName(allowed.url).some(entry => entry.entryType === "resource" && (entry as PerformanceResourceTiming).decodedBodySize > 0)) return;
+    warmed.current.add(allowed.url);
+    const controller = new AbortController();
+    prefetchInFlight.current = controller;
+    void warmAdmittedPhoto(allowed, controller.signal).finally(() => {
+      if (prefetchInFlight.current === controller) prefetchInFlight.current = null;
+    });
+  };
+  useEffect(() => {
+    const onVisibility = () => { if (document.visibilityState !== "visible") stopWarm(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { document.removeEventListener("visibilitychange", onVisibility); stopWarm(); };
+  }, [location.pathname, prefetchPreview, current.id]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -85,10 +118,7 @@ export function GalleryLightbox({ items, initialId, onClose, onPhotoChange, save
       if (focusThumbnail.current) thumbnail.focus({ preventScroll: true });
     }
     focusThumbnail.current = false;
-    if (items.length > 1) {
-      const next = new Image();
-      next.src = items[(index + 1) % items.length].image;
-    }
+    // Native lazy thumbnails and visible image loading are the default.
   }, [current.id, index, items]);
 
   return <dialog ref={dialog} aria-modal="true" aria-labelledby="gallery-viewer-title" aria-describedby="gallery-viewer-help"
@@ -110,9 +140,9 @@ export function GalleryLightbox({ items, initialId, onClose, onPhotoChange, save
       <div className="flex min-w-0 items-center justify-between gap-ds-sm border-b border-primary-foreground/30 pb-ds-sm lg:pb-ds-md">
         <p className="type-caption hidden text-primary-foreground/75 md:block">GARDENIA / A CLOSER LOOK</p>
         <div role="group" aria-label="Photograph navigation" className="flex items-center gap-ds-sm">
-          <button type="button" disabled={items.length < 2 || closing} onClick={() => move(-1)} aria-label="Previous photograph" className="ds-button ds-button-secondary gallery-inverse-action size-12 shrink-0 p-0 hover:bg-primary-foreground hover:text-primary lg:hidden"><ArrowLeft size={20} strokeWidth={1.3} aria-hidden="true" /></button>
+          <button type="button" disabled={items.length < 2 || closing} onPointerEnter={() => warmIntent(-1)} onFocus={() => warmIntent(-1)} onClick={() => move(-1)} aria-label="Previous photograph" className="ds-button ds-button-secondary gallery-inverse-action size-12 shrink-0 p-0 hover:bg-primary-foreground hover:text-primary lg:hidden"><ArrowLeft size={20} strokeWidth={1.3} aria-hidden="true" /></button>
           <output aria-label="Photograph number" aria-live="off" className="type-caption min-w-12 text-center text-primary-foreground/80 tabular-nums">{`${String(index + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`}</output>
-          <button type="button" disabled={items.length < 2 || closing} onClick={() => move(1)} aria-label="Next photograph" className="ds-button ds-button-secondary gallery-inverse-action size-12 shrink-0 p-0 hover:bg-primary-foreground hover:text-primary lg:hidden"><ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" /></button>
+          <button type="button" disabled={items.length < 2 || closing} onPointerEnter={() => warmIntent(1)} onFocus={() => warmIntent(1)} onClick={() => move(1)} aria-label="Next photograph" className="ds-button ds-button-secondary gallery-inverse-action size-12 shrink-0 p-0 hover:bg-primary-foreground hover:text-primary lg:hidden"><ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" /></button>
         </div>
         <button ref={closeButton} type="button" disabled={closing} onClick={requestClose} aria-label="Close photograph and return to gallery" className="ds-button ds-button-secondary gallery-inverse-action min-h-12 shrink-0 gap-ds-sm px-ds-sm hover:bg-primary-foreground hover:text-primary sm:px-ds-md"><span>Close</span><X size={18} strokeWidth={1.3} aria-hidden="true" /></button>
       </div>
@@ -140,8 +170,8 @@ export function GalleryLightbox({ items, initialId, onClose, onPhotoChange, save
             <button type="button" onClick={() => { setFailedImages(values => values.filter(id => id !== current.id)); setLoadedId(""); setRetry(value => value + 1); }} className="ds-button ds-button-secondary gallery-inverse-action mt-ds-lg min-h-12 gap-ds-sm hover:bg-primary-foreground hover:text-primary">Try again<RotateCcw size={16} aria-hidden="true" /></button>
           </div> : <img key={`${current.id}-${retry}`} src={current.image} alt={current.alt || current.title} draggable={false} decoding="async" data-loaded={loadedId === current.id} onLoad={() => setLoadedId(current.id)} onError={() => setFailedImages(values => [...values, current.id])} className="relative h-full min-h-0 w-full object-contain opacity-0 transition-opacity duration-200 data-[loaded=true]:opacity-100 motion-reduce:transition-none" />}
           {items.length > 1 && <div className="pointer-events-none absolute inset-x-ds-md top-1/2 hidden -translate-y-1/2 items-center justify-between lg:flex">
-            <button type="button" disabled={closing} onClick={() => move(-1)} aria-label="Previous photograph" title="Previous photograph (left arrow)" className="ds-button ds-button-secondary gallery-inverse-action pointer-events-auto size-12 bg-primary p-0 hover:bg-primary-foreground hover:text-primary"><ArrowLeft size={20} strokeWidth={1.3} aria-hidden="true" /></button>
-            <button type="button" disabled={closing} onClick={() => move(1)} aria-label="Next photograph" title="Next photograph (right arrow)" className="ds-button ds-button-secondary gallery-inverse-action pointer-events-auto size-12 bg-primary p-0 hover:bg-primary-foreground hover:text-primary"><ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" /></button>
+            <button type="button" disabled={closing} onPointerEnter={() => warmIntent(-1)} onFocus={() => warmIntent(-1)} onClick={() => move(-1)} aria-label="Previous photograph" title="Previous photograph (left arrow)" className="ds-button ds-button-secondary gallery-inverse-action pointer-events-auto size-12 bg-primary p-0 hover:bg-primary-foreground hover:text-primary"><ArrowLeft size={20} strokeWidth={1.3} aria-hidden="true" /></button>
+            <button type="button" disabled={closing} onPointerEnter={() => warmIntent(1)} onFocus={() => warmIntent(1)} onClick={() => move(1)} aria-label="Next photograph" title="Next photograph (right arrow)" className="ds-button ds-button-secondary gallery-inverse-action pointer-events-auto size-12 bg-primary p-0 hover:bg-primary-foreground hover:text-primary"><ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" /></button>
           </div>}
         </div>
 
