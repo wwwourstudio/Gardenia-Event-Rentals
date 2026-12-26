@@ -1,16 +1,13 @@
 import type { FirebaseOptions } from "firebase/app";
 import deployment from "./deployment-config.json";
 
-export function validAccountConfig(value: unknown): FirebaseOptions | null {
-  if (!value || typeof value !== "object" || "private_key" in value) return null;
-  const config = value as Record<string, unknown>;
-  if (!["apiKey", "authDomain", "projectId", "appId"].every(key => typeof config[key] === "string" && String(config[key]).trim())) return null;
-  return { apiKey: String(config.apiKey).trim(), authDomain: String(config.authDomain).trim(), projectId: String(config.projectId).trim(), appId: String(config.appId).trim() };
-}
+import { resolveAccountConnection, resolveDeploymentProfile, validAccountConfig } from "./deployment-resolver";
+export { validAccountConfig };
 
 // The published public web config is authoritative. A studio configuration is
 // useful for testing on this browser, but is never represented as deployed.
-export const deployedAccountConfig = validAccountConfig(deployment.firebase);
+const profile = resolveDeploymentProfile(deployment);
+export const deployedAccountConfig = profile.kind === "release" ? profile.firebase : null;
 export function customerAppName(config: FirebaseOptions) {
   // Firebase reuses named apps. Include configuration identity so correcting
   // an API key or auth domain actually replaces the broken connection.
@@ -20,8 +17,7 @@ export function customerAppName(config: FirebaseOptions) {
   return `gardenia-customer-${config.projectId}-${hash >>> 0}`;
 }
 export function accountConnection(browserConfig: unknown) {
-  const config = deployedAccountConfig ?? validAccountConfig(browserConfig);
-  return { config, source: deployedAccountConfig ? "deployment" : config ? "browser" : "none" } as const;
+  return resolveAccountConnection(deployment, browserConfig);
 }
 
 export function accountEntryUrl() {
