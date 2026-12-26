@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { readJepaAutomatic, mayCheckJepaRuntime } from "./explicit-automation.mjs";
 import { useGallery } from "./gallery-store";
 import { useJournal } from "./journal-store";
 import { journalMetadata } from "./journal-metadata";
 import { useJepaReview } from "./jepa-review";
 import { useJepaModeration } from "./jepa-moderation";
 import { checkJepaRuntime, type JepaRuntimeCheck } from "./jepa-worker-client";
+import { browserJepaScope } from "./browser-jepa-scope";
 import {
   JEPA_CONFIG, JEPA_STORAGE_KEY, corpusFingerprint, hashMetadata, isJepaCheckpoint,
   explainJepaMetadata, metadataTokens,
@@ -14,9 +16,9 @@ import {
 
 type Saved = { checkpoint: JepaCheckpoint | null; enabled: boolean; raw?: string | null; warning?: string };
 const AUTOMATIC_KEY = "gardenia-jepa-automatic-v1";
+const LEARNED_OPT_IN_KEY = "gardenia-jepa-learned-opt-in-v1";
 function readAutomatic() {
-  try { return localStorage.getItem(AUTOMATIC_KEY) !== "off"; }
-  catch { return true; }
+  return readJepaAutomatic(() => localStorage.getItem(AUTOMATIC_KEY));
 }
 function readSaved(): Saved {
   let raw: string | null | undefined;
@@ -25,12 +27,12 @@ function readSaved(): Saved {
     if (!raw) return { checkpoint: null, enabled: false, raw };
     const parsed = JSON.parse(raw);
     if (!parsed || !isJepaCheckpoint(parsed.checkpoint)) return { checkpoint: null, enabled: false, raw, warning: "The saved model could not be read. Train a new checkpoint to replace it; ordinary gallery suggestions still work." };
-    return { checkpoint: parsed.checkpoint, enabled: parsed.enabled === true, raw };
+    return { checkpoint: parsed.checkpoint, enabled: parsed.enabled === true && (readAutomatic() || readJepaAutomatic(() => localStorage.getItem(LEARNED_OPT_IN_KEY))), raw };
   } catch {
     return { checkpoint: null, enabled: false, raw, warning: "Saved weights are unavailable. You can train for this session; allow browser storage to keep them after a reload." };
   }
 }
-function useBrowserJepaState() {
+function useBrowserJepaState(recommendationOpen: boolean) {
   const { pathname } = useLocation();
   const { publicAlbums, entries, loading, error: galleryError } = useGallery();
   const { publicPosts } = useJournal();
@@ -56,6 +58,7 @@ function useBrowserJepaState() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [runtimeRevision, setRuntimeRevision] = useState(0);
+  const [manualRuntimeRequested, setManualRuntimeRequested] = useState(false);
   const [runtime, setRuntime] = useState<{ key: string; state: "checking" | "ready" | "failed"; error: string; result?: JepaRuntimeCheck }>({ key: "", state: "checking", error: "" });
   const running = useRef<{ worker: Worker; corpusKey: string; state: "running" | "pausing" | "paused" | "resuming"; fail?: (message: string) => void } | null>(null);
   const watchdog = useRef<number | undefined>(undefined);
@@ -112,24 +115,29 @@ function useBrowserJepaState() {
   const stale = !!checkpoint && !loading && checkpoint.corpusKey !== corpus.key;
   const usable = !!checkpoint && !loading && !galleryError && !stale && checkpoint.metrics.spread >= 0.025;
   const runtimeVersion = `${corpus.key}:${checkpoint?.trainedAt || "none"}:${usable}:${runtimeRevision}`;
-  const runtimeChecking = !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
+  const [editorialRequested, setEditorialRequested] = useState(false);
+  const editorialEligible = enabled && usable && !modelConflict && !review.reviewConflict;
+  const scope = browserJepaScope(pathname, recommendationOpen, editorialEligible, editorialRequested, manualRuntimeRequested);
+  const runtimeInvited = mayCheckJepaRuntime({ route: scope.checkRuntime, automatic, enabled, manual: manualRuntimeRequested });
+  const runtimeChecking = runtimeInvited && !loading && !galleryError && (runtime.key !== runtimeVersion || runtime.state === "checking");
   const runtimeError = runtime.key === runtimeVersion && runtime.state === "failed" ? runtime.error : "";
-  const active = enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
-  const jepaActiveRoute = pathname.startsWith("/inspiration") || pathname.startsWith("/compass-tools") || pathname === "/dashboard/intelligence";
+  const active = scope.useLearned && enabled && usable && !modelConflict && !review.reviewConflict && runtime.key === runtimeVersion && runtime.state === "ready" && runtime.result?.checkedCheckpoint === true;
   useEffect(() => {
-    if (!jepaActiveRoute || loading || galleryError) return;
+    if (!runtimeInvited || loading || galleryError) return;
+    if (runtime.key === runtimeVersion && runtime.state === "ready") { setManualRuntimeRequested(false); return; }
     const controller = new AbortController();
     setRuntime({ key: runtimeVersion, state: "checking", error: "" });
     void checkJepaRuntime(usable ? checkpoint : null, corpus.documents, controller.signal).then(result => {
-      if (!controller.signal.aborted) setRuntime({ key: runtimeVersion, state: "ready", error: "", result });
+      if (!controller.signal.aborted) { setRuntime({ key: runtimeVersion, state: "ready", error: "", result }); setManualRuntimeRequested(false); }
     }).catch(failure => {
       if (controller.signal.aborted) return;
       const message = failure instanceof Error ? failure.message : "The local JEPA connection could not be checked. Styling suggestions remain available.";
       setRuntime({ key: runtimeVersion, state: "failed", error: message });
+      setManualRuntimeRequested(false);
       recordEvent("error", "Local JEPA connection needs review", message);
     });
     return () => controller.abort();
-  }, [jepaActiveRoute, runtimeVersion, loading, galleryError, recordEvent]);
+  }, [runtimeInvited, runtimeVersion, loading, galleryError, recordEvent]);
   const approvedPreferences = useMemo(() => loading || galleryError || review.reviewConflict ? [] : review.preferences.filter(p => p.decision === "approved" && p.sources.some(id => entries.some(entry => entry.id === id && entry.category === p.category && entry.published && publicAlbums.some(album => album.id === entry.galleryId)))), [loading, galleryError, review.reviewConflict, review.preferences, entries, publicAlbums]);
   const mayWriteModel = () => {
     try {
@@ -176,19 +184,22 @@ function useBrowserJepaState() {
   useEffect(() => () => { clearWatchdog(); running.current?.worker.terminate(); }, [clearWatchdog]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key !== JEPA_STORAGE_KEY && event.key !== AUTOMATIC_KEY && event.key !== null) return;
+      if (event.key !== JEPA_STORAGE_KEY && event.key !== AUTOMATIC_KEY && event.key !== LEARNED_OPT_IN_KEY && event.key !== null) return;
       try { if (event.storageArea !== localStorage) return; } catch { return; }
       const saved = readSaved();
       const automaticNow = readAutomatic();
       if (event.key === AUTOMATIC_KEY || event.key === null) {
         automaticRef.current = automaticNow; setAutomaticEnabled(automaticNow);
-        if (!automaticNow) setEnabled(false);
+        if (!automaticNow) { setEnabled(false); setManualRuntimeRequested(false); }
       }
       if (saved.raw !== savedRaw.current || !automaticNow) {
         clearWatchdog(); running.current?.worker.terminate(); running.current = null;
         setTraining(false); setPaused(false); setControlPending(false); setPoints([]);
       }
-      if (saved.raw === savedRaw.current) return;
+      if (saved.raw === savedRaw.current) {
+        if (event.key === LEARNED_OPT_IN_KEY) setEnabled(saved.enabled);
+        return;
+      }
       if (unsavedModel.current) {
         setModelConflict(true); setEnabled(false); automaticRef.current = false; setAutomaticEnabled(false);
         setStorageWarning("Another tab changed the saved model while this tab has unsaved weights. Learned ordering is off. Export these weights before reloading; neither copy was overwritten.");
@@ -266,6 +277,7 @@ function useBrowserJepaState() {
         clearWatchdog(); worker.terminate(); running.current = null; setTraining(false); setPaused(false); setControlPending(false); setPoints([]);
         const useLearned = (automaticRef.current || enabledRef.current) && result.checkpoint.metrics.spread >= 0.025;
         if (!persist(result.checkpoint, useLearned)) return;
+        if (!useLearned) setManualRuntimeRequested(true);
         recordEvent("checkpoint", "Checkpoint completed", `${JEPA_CONFIG.epochs} epochs · held-out error ${result.checkpoint.metrics.heldOut.toFixed(5)} · spread ${result.checkpoint.metrics.spread.toFixed(4)}. ${useLearned ? "Bounded local text similarity is enabled, subject to the worker check. Recommendation quality is not validated." : "Learned ordering remains off."}`);
         setNotice(result.checkpoint.metrics.spread >= 0.025
           ? useLearned ? "Training completed. Your local model will contribute to bounded text-metadata ordering after its worker check. Recommendation quality is unvalidated; your quote is unchanged." : "Training completed in this browser. You can enable learned ordering in model settings."
@@ -284,6 +296,8 @@ function useBrowserJepaState() {
     if (running.current || !checkpoint || (next && (!usable || runtimeChecking || !!runtimeError || modelConflict || review.reviewConflict))) return;
     if (!next && automaticRef.current) setAutomatic(false);
     if (!persist(checkpoint, next)) return;
+    try { localStorage.setItem(LEARNED_OPT_IN_KEY, next ? "on" : "off"); }
+    catch { setStorageWarning("Learned ordering choice applies in this tab only; storage permission is required to preserve it."); }
     setNotice(next ? "Experimental learned similarity is now a small signal in gallery and Journal ordering. Rental eligibility and quotes are unchanged." : "Gallery and Journal ordering now use their ordinary text-matching rules only.");
     recordEvent("recommendation", next ? "Learned ordering enabled" : "Learned ordering disabled", next ? "Local metadata similarity and approved preference weights are eligible for gallery ranking. No recommendation quality improvement is implied." : "Returned to the original styling rules. Review decisions are retained, but the learned model is not used.");
   };
@@ -292,8 +306,8 @@ function useBrowserJepaState() {
     try { localStorage.removeItem(JEPA_STORAGE_KEY); savedRaw.current = null; unsavedModel.current = false; }
     catch { setStorageWarning("Browser storage could not be cleared, so the checkpoint was kept. Allow storage access and try again."); return false; }
     // Do not persist the old checkpoint while turning off automatic mode.
-    automaticRef.current = false; setAutomaticEnabled(false);
-    try { localStorage.setItem(AUTOMATIC_KEY, "off"); setAutomaticWarning(""); }
+    automaticRef.current = false; setAutomaticEnabled(false); setManualRuntimeRequested(false);
+    try { localStorage.setItem(AUTOMATIC_KEY, "off"); localStorage.setItem(LEARNED_OPT_IN_KEY, "off"); setAutomaticWarning(""); }
     catch { setAutomaticWarning("Automatic mode is off in this tab only. Allow browser storage to retain that choice after reload."); }
     setCheckpoint(null); setEnabled(false); setModelConflict(false); setPoints([]); setError(""); setStorageWarning(""); setPaused(false); setControlPending(false);
     setNotice("Model reset. Automatic mode is off until you resume it. Your gallery likes, event details, account, and quote are unchanged.");
@@ -324,14 +338,26 @@ function useBrowserJepaState() {
   const scoreMetadata = useCallback((query: string, document: string): number | null => explainMetadata(query, document)?.score ?? null, [explainMetadata]);
   function setAutomatic(next: boolean) {
     if (modelConflict && next) { setNotice("Export any unsaved weights, then reload to resolve the model conflict before resuming automatic mode."); return; }
+    try {
+      localStorage.setItem(AUTOMATIC_KEY, next ? "on" : "off");
+      if (next && !readAutomatic()) throw new Error("Automatic invitation was not retained.");
+      setAutomaticWarning("");
+    } catch {
+      if (next) {
+        automaticRef.current = false; setAutomaticEnabled(false);
+        setAutomaticWarning("Automatic mode remains off until your explicit choice can be saved. Manual local training is still available.");
+        return;
+      }
+      setAutomaticWarning("Automatic mode is off in this tab only. Allow browser storage to retain that choice after reload.");
+    }
     automaticRef.current = next;
     setAutomaticEnabled(next);
-    try { localStorage.setItem(AUTOMATIC_KEY, next ? "on" : "off"); setAutomaticWarning(""); }
-    catch { setAutomaticWarning("Your automatic-mode choice applies in this tab only. Browser storage is unavailable."); }
     if (next) {
       automaticAttempts.current.clear();
       setError("");
     } else {
+      setManualRuntimeRequested(false);
+      try { localStorage.setItem(LEARNED_OPT_IN_KEY, "off"); } catch { /* checkpoint disable below still applies */ }
       stop();
       if (checkpoint) persist(checkpoint, false);
     }
@@ -340,9 +366,9 @@ function useBrowserJepaState() {
   }
   // Only prepare the local metadata worker on dedicated discovery/intelligence
   // routes so the public homepage and storefront stay fast and idle.
-  const automaticScope = jepaActiveRoute;
+  const automaticScope = scope.allowAutomaticTraining;
   useEffect(() => {
-    if (!automatic || !automaticScope || loading || galleryError || modelConflict || running.current || error || corpus.documents.length < JEPA_CONFIG.minRecords) return;
+    if (!automatic || !readAutomatic() || !automaticScope || loading || galleryError || modelConflict || running.current || error || corpus.documents.length < JEPA_CONFIG.minRecords) return;
     if (checkpoint && !stale) {
       if (usable && !enabled) persist(checkpoint, true);
       return;
@@ -351,7 +377,7 @@ function useBrowserJepaState() {
     // overlapping runs or consume an attempt before a worker actually starts.
     if (automaticAttempts.current.has(corpus.key)) return;
     const timer = window.setTimeout(() => {
-      if (running.current || !automaticRef.current || automaticAttempts.current.has(corpus.key)) return;
+      if (running.current || !automaticRef.current || !readAutomatic() || automaticAttempts.current.has(corpus.key)) return;
       automaticAttempts.current.add(corpus.key);
       train();
     }, 500);
@@ -362,15 +388,16 @@ function useBrowserJepaState() {
     checkpoint, training, paused, controlPending, active, usable, stale, loading, galleryError, corpus,
     automatic, setAutomatic, automaticWarning,
     runtimeChecking, runtimeError, runtimeCheck: runtime.key === runtimeVersion ? runtime.result : undefined,
-    recheckRuntime: () => setRuntimeRevision(previous => previous + 1),
+    editorialEligible, setEditorialRequested,
+    recheckRuntime: () => { setManualRuntimeRequested(true); setRuntimeRevision(previous => previous + 1); },
     history: training ? points : checkpoint?.history || [],
     epoch: points[points.length - 1]?.epoch || 0,
     error, notice, storageWarning, train, pause, resume, stop, reset, exportCheckpoint, setLearnedOrdering, scoreMetadata, explainMetadata,
   };
 }
 const BrowserJepaContext = createContext<ReturnType<typeof useBrowserJepaState> | null>(null);
-export function BrowserJepaProvider({ children }: { children: ReactNode }) {
-  const value = useBrowserJepaState();
+export function BrowserJepaProvider({ children, recommendationOpen = false }: { children: ReactNode; recommendationOpen?: boolean }) {
+  const value = useBrowserJepaState(recommendationOpen);
   return <BrowserJepaContext.Provider value={value}>{children}</BrowserJepaContext.Provider>;
 }
 export function useBrowserJepa() {

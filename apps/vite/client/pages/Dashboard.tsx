@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, Download, Plus, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronDown, Download, Plus, ShieldCheck } from "lucide-react";
 import { DashboardMetrics } from "../components/dashboard/DashboardMetrics";
 import { JepaHealthSummary } from "../components/dashboard/JepaHealthSummary";
 import { RevenueOverview } from "../components/dashboard/RevenueOverview";
@@ -28,7 +28,7 @@ import { MobileDisclosure } from "../components/MobileDisclosure";
 import { AtelierActivityMetrics } from "../components/dashboard/AtelierActivityMetrics";
 
 const viewDescriptions: Record<string, string> = {
-  today: "Start with the next decision, then work through inquiries and this week’s events.",
+  today: "Review new inquiries, upcoming bookings, and outstanding balances. Guidance is available when needed.",
   workflows: "Follow an inquiry through stock, styling, and content without losing its source details.",
   operations: "Plan around confirmed events and inspect booking details in one place.",
   reports: "Compare booking values, recorded payments, and balances. Sample records are excluded.",
@@ -95,11 +95,12 @@ export default function Dashboard() {
         <div>
           <p className="type-caption flex items-center gap-ds-sm text-muted-foreground"><CalendarDays size={14} aria-hidden="true" /><time dateTime={today}>{new Date(`${today}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</time></p>
           <h1 className="owner-page-title mt-ds-md">{viewTitles[view]}</h1>
-          <p className="type-body mt-ds-sm max-w-3xl text-muted-foreground">{view === "today" ? preferences.name ? `${preferences.name}, here’s your next decision and the work it connects.` : "Your next decision, open inquiries, and upcoming events. One place to begin." : viewDescriptions[view]}</p>
+          <p className="type-body mt-ds-sm max-w-3xl text-muted-foreground">{view === "today" ? preferences.name ? `${preferences.name}, here’s your sales and booking overview.` : "Open inquiries, upcoming bookings, and collection activity. One place to begin." : viewDescriptions[view]}</p>
         </div>
         <div className="owner-actions flex flex-wrap items-center gap-ds-sm"><button type="button" onClick={() => setEditorOpen(true)} className="ds-button ds-button-secondary gap-ds-sm bg-card"><Plus size={16} aria-hidden="true" />Add product</button><Link to="/dashboard/quotes" className="ds-button ds-button-primary gap-ds-lg">Open quote desk<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
       </header>
       {feedback && <WorkflowNotice tone={feedbackError ? "error" : "success"} title={feedbackError ? "Report export needs attention" : "Studio action completed"} detail={feedback}><button type="button" onClick={() => setFeedback("")} className="type-label min-h-11 underline underline-offset-4">Dismiss message</button></WorkflowNotice>}
+      <p className="type-caption text-muted-foreground">Saved studio records · Payment amounts are owner-recorded, not verified processor totals.</p>
       <MobileDisclosure label={`${ops.counts.fresh} new inquiries · Studio snapshot`} variant="inline"><section className="owner-overview-signals grid gap-px border border-border bg-border min-[480px]:grid-cols-2 xl:grid-cols-4" aria-label="Current studio signals">
         <Link to="/dashboard/quotes?stage=New" className="bg-primary p-ds-lg text-primary-foreground hover:bg-primary/90"><h2 className="type-label flex items-center justify-between gap-ds-md text-primary-foreground/80">New inquiries<ArrowUpRight size={16} className="shrink-0" aria-hidden="true" /></h2><p className="owner-metric mt-ds-md tabular-nums text-primary-foreground">{ops.counts.fresh}</p><p className="type-caption mt-ds-sm text-primary-foreground/80">Waiting for a first review</p></Link>
         <Link to="/dashboard/calendar" className="bg-card p-ds-lg hover:bg-secondary"><h2 className="type-label flex items-center justify-between gap-ds-md text-muted-foreground">Upcoming events<ArrowUpRight size={16} className="shrink-0" aria-hidden="true" /></h2><p className="owner-metric mt-ds-md tabular-nums">{ops.counts.upcoming}</p><p className="type-caption mt-ds-sm text-muted-foreground">Confirmed · from today onward</p></Link>
@@ -116,15 +117,26 @@ export default function Dashboard() {
         </div>
         <p id="dashboard-view-help" className="type-caption mb-ds-md mt-ds-sm max-w-3xl text-muted-foreground">{viewDescriptions[view]}</p>
         <div id="dashboard-view" role="tabpanel" tabIndex={0} aria-labelledby={`dashboard-tab-${view}`} aria-describedby="dashboard-view-help" className="ds-tab-panel text-foreground">
-          {view === "today" && <div className="space-y-ds-xl"><WorkdayBrief /><div className="dashboard-focus-grid grid items-start gap-ds-xl xl:grid-cols-[minmax(0,1.6fr)_minmax(350px,1fr)]"><div className="min-w-0 space-y-ds-xl"><RequestInbox /><div id="operations-queue"><OperationsQueue workstream={area} onWorkstreamChange={next => updateView("area", next)} /></div></div><aside className="dashboard-context-grid grid min-w-0 items-start gap-ds-xl" aria-label="Schedule and service context"><DashboardSchedule onSelect={setSelected} /><WorkspaceServices /></aside></div></div>}
+          {view === "today" && <div className="space-y-ds-xl">
+            <div className="dashboard-focus-grid grid items-start gap-ds-xl xl:grid-cols-[minmax(0,1.6fr)_minmax(350px,1fr)]">
+              <div className="min-w-0"><RequestInbox /></div>
+              <aside className="dashboard-context-grid grid min-w-0 items-start gap-ds-xl" aria-label="Schedule and service context"><DashboardSchedule onSelect={setSelected} /><WorkspaceServices /></aside>
+            </div>
+            <details open={location.hash === "#operations-queue" ? true : undefined} className="group/guidance border border-border bg-card">
+              <summary className="type-label flex min-h-12 cursor-pointer items-center gap-ds-md p-ds-lg"><span className="flex-1">Optional guidance & operational checks</span><span className="type-caption text-muted-foreground">{ops.signals.filter(signal => signal.priority === "Critical").length} critical checks</span><ChevronDown size={16} className="shrink-0 group-open/guidance:rotate-180" aria-hidden="true" /></summary>
+              <div className="space-y-ds-xl border-t border-border p-ds-lg"><WorkdayBrief /><div id="operations-queue"><OperationsQueue workstream={area} onWorkstreamChange={next => updateView("area", next)} /></div></div>
+            </details>
+          </div>}
           {view === "workflows" && <div className="space-y-ds-xl"><WorkflowDesk /><div id="quote-preflight"><QuotePreflightBoard /></div><details className="border border-border bg-card"><summary className="type-label min-h-12 cursor-pointer p-ds-lg">Compass workstream explorer</summary><div className="border-t border-border p-ds-lg"><OperationsCockpit area={area} onAreaChange={next => updateView("area", next)} /></div></details><details className="border border-border bg-card"><summary className="type-label cursor-pointer p-ds-lg">Inspect the source map & studio readiness</summary><div className="dashboard-source-grid grid items-start gap-ds-xl border-t border-border p-ds-lg xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.8fr)]"><StudioSignalMap /><StudioReadiness /></div></details></div>}
           {view === "operations" && <div className="dashboard-operations-grid grid items-start gap-ds-xl xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.4fr)]"><DashboardSchedule onSelect={setSelected} /><BookingActivity onSelect={setSelected} /></div>}
           {view === "reports" && <section aria-labelledby="performance-title" className="space-y-ds-xl"><header className="flex flex-wrap items-center justify-between gap-ds-md"><div><h2 id="performance-title" className="workspace-section-title">The business at a glance</h2><p className="type-caption mt-ds-sm text-muted-foreground">{`${displayDate(from)} – ${displayDate(today)} · USD · Device-local records`}</p></div><div className="flex flex-wrap items-center gap-ds-md"><label htmlFor="dashboard-period" className="sr-only">Reporting period</label><select id="dashboard-period" className="ds-input bg-card" value={days} onChange={event => updateView("days", event.target.value)}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select><button type="button" onClick={exportReport} className="ds-button ds-button-secondary gap-ds-sm"><Download size={15} aria-hidden="true" />Export report</button></div></header><DashboardMetrics days={days} /><RevenueOverview key={days} days={days} /></section>}
           {view === "history" && <ReviewHistory />}
         </div>
       </div>
-      <AtelierActivityMetrics />
-      <JepaHealthSummary />
+      <details className="border border-border bg-card">
+        <summary className="type-label min-h-12 cursor-pointer p-ds-lg">Design activity & model health</summary>
+        <div className="space-y-ds-lg border-t border-border p-ds-lg"><AtelierActivityMetrics /><JepaHealthSummary /></div>
+      </details>
       <p className="type-caption flex items-start gap-ds-sm border-t border-border pt-ds-lg text-muted-foreground"><ShieldCheck size={15} className="shrink-0" aria-hidden="true" />JEPA-inspired local rules, not a trained JEPA model. Requests remain quotes; inventory, pricing, payments, publishing, and launch decisions stay with you.</p>
     </div>
     <ProductEditor product={null} open={editorOpen} onClose={() => setEditorOpen(false)} onSaved={product => { setFeedbackError(false); setFeedback(`“${product.name}” was added to your collection on this device.`); }} />

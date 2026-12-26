@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Order, Product } from "./rental-store";
 import type { StudioMessage } from "./studio-data";
 import type { RentalPricingSnapshot } from "./quote";
+import { assertUnusedRentalReference } from "./reservation-workflow";
 
 export const quoteStages = ["New", "Reviewing", "Quoted", "Closed"] as const;
 export type QuoteStage = typeof quoteStages[number];
@@ -83,6 +84,8 @@ function commit(records: QuoteRequest[], saveRelated?: () => void) {
 /** saveRelated must be a synchronous device-local write, never a network call. */
 export function saveQuoteRequest(input: QuoteRequestInput, saveRelated?: () => void) {
   const records = writableSnapshot();
+  // A checkout request has a paired order; it is an insert, never a retry-upsert.
+  if (saveRelated) assertUnusedRentalReference(records, input.id);
   const previous = records.find(item => item.id === input.id);
   const now = new Date().toISOString();
   const record: QuoteRequest = {

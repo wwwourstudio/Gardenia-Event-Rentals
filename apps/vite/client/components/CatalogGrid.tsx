@@ -6,10 +6,15 @@ import { isEventDate } from "../lib/public-validation";
 import { rentalCategoryShortLabel } from "../lib/rental-categories";
 import { RentalQuickView } from "./RentalQuickView";
 import { hasRentalPrice, needsRentalInquiry, rentalInquiryPath, rentalPriceLabel } from "../lib/rental-pricing";
+import deployment from "../lib/deployment-config.json";
+import { usePublicWebsite } from "../lib/public-website";
+import { catalogDemoLabels, isCatalogDemo } from "../lib/inventory-source-review";
 
 export function CatalogGrid({ products, onChooseDate }: { products: Product[]; onChooseDate: () => void }) {
   const { products: inventory, available, cart, eventDate, addToCart, updateQuantity, rate } = useRentals();
   const location = useLocation();
+  const { useLocalContent } = usePublicWebsite();
+  const demo = isCatalogDemo(deployment, location.search, useLocalContent);
   const browseState = { rentalReturnTo: `${location.pathname}${location.search}#rental-collection` };
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
@@ -21,9 +26,11 @@ export function CatalogGrid({ products, onChooseDate }: { products: Product[]; o
   useEffect(() => { setQuantities({}); setMessages({}); setFeedback(""); }, [eventDate]);
   return <>
     <p role="status" aria-atomic="true" className="sr-only">{feedback}</p>
+    {demo && <p role="status" className="type-caption mb-ds-md text-muted-foreground">Demo catalog preview only. Example labels are not rental rates or stock. Nothing is added to a quote from these cards.</p>}
     <div data-no-depth className="rental-catalog grid grid-cols-1 gap-x-ds-lg gap-y-ds-2xl">
       {products.map((product, index) => {
         const inquiryOnly = needsRentalInquiry(product);
+        const demoLabels = demo ? catalogDemoLabels(product) : null;
         const selected = cart.find(line => line.productId === product.id)?.quantity ?? 0;
         const stock = available(product.id);
         const raw = quantities[product.id] ?? String(selected || 1);
@@ -35,6 +42,7 @@ export function CatalogGrid({ products, onChooseDate }: { products: Product[]; o
         const help = messages[product.id] || (raw && !validQuantity && validDate && stock > 0 ? `Choose a whole quantity from 1 to ${stock}.` : "");
         const draft = (value: string) => { setQuantities(previous => ({ ...previous, [product.id]: value })); setMessages(previous => ({ ...previous, [product.id]: "" })); };
         const save = () => {
+          if (demo) return;
           if (!validDate) { onChooseDate(); return; }
           if (!validQuantity) { setMessages(previous => ({ ...previous, [product.id]: `Choose a whole quantity from 1 to ${stock}.` })); return; }
           const saved = selected ? updateQuantity(product.id, quantity) : addToCart(product.id, quantity);
@@ -55,16 +63,17 @@ export function CatalogGrid({ products, onChooseDate }: { products: Product[]; o
             </Link>
             {selected > 0 && <span className="rental-card-badge type-label pointer-events-none absolute left-ds-md top-ds-md inline-flex items-center gap-ds-sm bg-background px-ds-sm py-ds-sm text-success-foreground"><Check size={14} className="shrink-0" aria-hidden="true" /><span>{`${selected} in your quote`}</span></span>}
             {!selected && product.featured && <span className="rental-card-badge type-caption pointer-events-none absolute left-ds-md top-ds-md bg-background px-ds-sm py-ds-sm">Studio favorite</span>}
-            <button type="button" onClick={() => { setChoosingDate(false); setPreviewId(product.id); }} aria-label={`Quick view of ${product.name}`} title="Quick view" className="absolute right-ds-sm top-ds-sm inline-flex size-12 items-center justify-center border border-border bg-background hover:bg-secondary"><Eye size={18} strokeWidth={1.3} aria-hidden="true" /></button>
+            {!demo && <button type="button" onClick={() => { setChoosingDate(false); setPreviewId(product.id); }} aria-label={`Quick view of ${product.name}`} title="Quick view" className="absolute right-ds-sm top-ds-sm inline-flex size-12 items-center justify-center border border-border bg-background hover:bg-secondary"><Eye size={18} strokeWidth={1.3} aria-hidden="true" /></button>}
           </div>
           <div className="flex flex-1 flex-col pt-ds-md">
           <span className="type-caption text-muted-foreground">{rentalCategoryShortLabel(product.category)}</span>
           <h3 id={`${id}-name`} className="public-card-title type-heading mt-ds-xs"><Link to={`/rentals/${product.id}`} state={browseState} className="hover:underline hover:underline-offset-4">{product.name}</Link></h3>
           <div className="mt-ds-sm flex flex-wrap items-baseline gap-x-ds-sm gap-y-ds-xs">
-            <p id={`${id}-price`} className="type-body font-semibold tabular-nums">{rentalPriceLabel(product, rate(product))}</p>
+            <p id={`${id}-price`} className="type-body font-semibold tabular-nums">{demoLabels?.exampleRate ?? rentalPriceLabel(product, rate(product))}</p>
             {hasRentalPrice(product) && <span className="type-body text-muted-foreground">{`/ ${product.unitLabel || "piece"} / day`}</span>}
           </div>
           <div className="mt-auto pt-ds-lg">
+            {demo ? <><p className="type-caption text-muted-foreground">{demoLabels?.exampleQuantity ?? `${product.stock} listed units · not live availability`}</p><button type="button" disabled className="ds-button ds-button-secondary mt-ds-sm min-h-12 w-full">Preview only</button></> : <>
             <p id={`${id}-availability`} data-availability={inquiryOnly ? "review" : state} className="type-caption flex items-start gap-ds-sm text-muted-foreground data-[availability=undated]:sr-only data-[availability=limited]:text-warning-foreground data-[availability=unavailable]:text-destructive data-[availability=error]:text-destructive data-[availability=available]:text-success-foreground">
               {inquiryOnly ? <CircleAlert size={15} className="shrink-0" aria-hidden="true" /> : !validDate ? <CalendarDays size={15} className="shrink-0" aria-hidden="true" /> : state === "available" ? <Check size={15} className="shrink-0" aria-hidden="true" /> : <CircleAlert size={15} className="shrink-0" aria-hidden="true" />}<span>{availability}</span>
             </p>
@@ -80,11 +89,12 @@ export function CatalogGrid({ products, onChooseDate }: { products: Product[]; o
               </div>
               {help && <p id={`${id}-error`} role="alert" className="type-caption mt-ds-sm flex items-start gap-ds-sm text-destructive"><CircleAlert size={15} aria-hidden="true" className="mt-ds-xs shrink-0" /><span>{help}</span></p>}
             </form> : <button type="button" onClick={() => { setChoosingDate(true); setPreviewId(product.id); }} className="ds-button ds-button-secondary mt-ds-md min-h-12 w-full">Try another date</button>}
+            </>}
           </div>
           </div>
         </article>;
       })}
     </div>
-    {preview && <RentalQuickView key={preview.id} product={preview} initialFocusDate={choosingDate} onClose={() => setPreviewId(null)} />}
+    {!demo && preview && <RentalQuickView key={preview.id} product={preview} initialFocusDate={choosingDate} onClose={() => setPreviewId(null)} />}
   </>;
 }

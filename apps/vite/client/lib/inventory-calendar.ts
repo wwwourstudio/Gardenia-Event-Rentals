@@ -42,6 +42,7 @@ export function reservationTransitionError(order: Order, status: OrderStatus, pr
   if (status !== "Confirmed") return "";
   if (order.logistics === "Returned" && order.status !== "Confirmed") return "A returned booking cannot be confirmed again as a new allocation. Keep its return history and prepare a separate reviewed booking for any new rental.";
   if (order.sample) return "Sample records cannot become real confirmed reservations.";
+  if (order.eventDetails?.fulfillment !== "pickup" && order.eventDetails?.fulfillment !== "delivery") return "Confirm whether the client requested pickup or local delivery before confirming the reservation. Review the original quote or prepare a revised request; do not assume a method.";
   if (!isEventDate(order.date)) return "A valid current or future event date is needed before confirming a reservation.";
   if (!Number.isFinite(order.total) || !Number.isFinite(order.deposit) || order.deposit <= 0 || order.deposit > order.total || !Number.isFinite(order.paid) || order.paid > order.total || order.paid + 0.005 < order.deposit || !order.logisticsApproved) return "Independently verify and record the required payment, then approve logistics in the reservation before confirming. Dragging never collects a payment.";
   if (order.eventDetails?.fulfillment !== "pickup" && (!settings.originConfirmed || !settings.deliveryOrigin)) return "Configure the owner-confirmed dispatch origin and verify delivery within 25 miles before confirming.";
@@ -62,6 +63,7 @@ export function fulfillmentTransitionError(order: Order, next: Order["logistics"
     return "Closed reservations cannot be moved except to reconcile an already-recorded dispatch and physical return. Keep the original booking history.";
   }
   if (order.status !== "Confirmed" && !["Unscheduled", "Scheduled"].includes(next)) return "This request is not confirmed. Verify payment, stock and logistics before dispatch or collection.";
+  if (!hasUnreturnedGoods(order) && ["Out for delivery", "Delivered", "Ready for pickup", "Collected"].includes(next) && order.eventDetails?.fulfillment !== "pickup" && order.eventDetails?.fulfillment !== "delivery") return "Confirm the client’s pickup or delivery method before preparing or dispatching goods. Review the original quote or prepare a revised request.";
   if (order.eventDetails?.fulfillment === "pickup" && ["Out for delivery", "Delivered"].includes(next)) return "Use pickup stages for a pickup reservation.";
   if (order.eventDetails?.fulfillment === "delivery" && ["Ready for pickup", "Collected"].includes(next)) return "Use delivery stages for a delivery reservation.";
   if (order.logistics === "Returned") return "A recorded physical return cannot be erased by moving the fulfillment label backwards. Review corrections with the studio; this is not a QC release.";

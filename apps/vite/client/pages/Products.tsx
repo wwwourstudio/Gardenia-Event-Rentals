@@ -13,6 +13,7 @@ import { ProductBulkEdit, type BulkEditAction } from "../components/products/Pro
 import { ProductImport } from "../components/products/ProductImport";
 import { WorkflowNotice } from "../components/dashboard/WorkflowState";
 import { InventoryAttachmentReview } from "../components/products/InventoryAttachmentReview";
+import { PrivateInventoryPhotoReview } from "../components/products/PrivateInventoryPhotoReview";
 import { downloadCsv } from "../lib/download";
 import { dateAfter, useRentals, type Product } from "../lib/rental-store";
 import { inventoryUsage } from "../lib/inventory-calendar";
@@ -202,7 +203,7 @@ export default function Products() {
       </div>
       <details className="catalog-health-panel border border-border bg-card">
         <summary className="type-label flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-ds-sm p-ds-md lg:px-ds-lg"><span className="flex items-center gap-ds-sm"><CircleAlert size={17} strokeWidth={1.5} aria-hidden="true" />Catalog health &amp; source records</span><span className="type-caption flex items-center gap-ds-sm text-muted-foreground"><span>{`${attention} to review`}</span><ChevronDown size={16} className="catalog-health-chevron" aria-hidden="true" /></span></summary>
-        <div className="grid gap-ds-lg border-t border-border p-ds-md lg:p-ds-lg"><ProductInsights products={products} categories={categoryOptions} category={category} onCategory={value => { setCategory(value); moveToCatalog(); }} onReview={review} /><InventoryAttachmentReview onEdit={openEditor} /></div>
+        <div className="grid gap-ds-lg border-t border-border p-ds-md lg:p-ds-lg"><ProductInsights products={products} categories={categoryOptions} category={category} onCategory={value => { setCategory(value); moveToCatalog(); }} onReview={review} /><InventoryAttachmentReview onEdit={openEditor} /><PrivateInventoryPhotoReview productIds={active.map(product=>product.id)} /></div>
       </details>
       <footer className="flex flex-wrap items-start justify-between gap-ds-md"><p className="type-caption flex max-w-prose items-start gap-ds-sm text-muted-foreground"><HardDrive size={15} className="mt-ds-xs shrink-0" aria-hidden="true" />Device-local catalog, not live shared inventory. Exports contain base rates only; Google sync reads a public worksheet for review. Use Website publishing to release storefront changes.</p><Link to="/dashboard/calendar" className="type-caption flex min-h-11 items-center gap-ds-xs text-muted-foreground hover:text-foreground hover:underline">Inventory calendar <ArrowUpRight size={14} aria-hidden="true" /></Link></footer>
     </div>
