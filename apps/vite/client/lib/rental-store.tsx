@@ -18,6 +18,7 @@ import type { RentalPricingSnapshot } from "./quote";
 import { addInventoryAttachment, applyInventoryReviewRules, inventoryAttachmentProducts, inventoryImportId, inventoryImportKey, publishedAttachmentProducts } from "../data/inventory-sheet";
 import { needsRentalInquiry } from "./rental-pricing";
 import { useStudio } from "./studio-store";
+import { decideRentalSnapshotAdoption, rentalSnapshotNotice, type RentalSnapshotIssue, type RentalSnapshotArea } from "./rental-snapshot-policy";
 
 export type PaymentRule = { type: "percent" | "fixed"; value: number };
 export type PriceRule = { id: string; label: string; start: string; end: string; price: number };
@@ -68,6 +69,14 @@ const reviewProduct = (product: Product) => applyInventoryReviewRules(refreshRen
 function useRentalState() {
   const { content, useLocalContent } = usePublicWebsite();
   const studio = useStudio();
+  const [snapshotIssues, setSnapshotIssues] = useState<Partial<Record<RentalSnapshotArea, RentalSnapshotIssue>>>({});
+  const updateSnapshotIssue = (area: RentalSnapshotArea, issue: RentalSnapshotIssue | undefined) => {
+    setSnapshotIssues(previous => previous[area] === issue ? previous : { ...previous, [area]: issue });
+  };
+  const blockedArea = (["inventory", "inventory holds", "orders"] as const).find(area => snapshotIssues[area]);
+  const snapshotWarning = useLocalContent && studio.user && studio.cloud && blockedArea
+    ? rentalSnapshotNotice(blockedArea, snapshotIssues[blockedArea]!)
+    : "";
   const [storedConnections, setConnections, adoptConnections] = usePreferenceStorage<Connections>(connectionsKey, { formEndpoint: "", attachments: false });
   const connections = useLocalContent ? storedConnections : content?.connections ?? emptyConnections;
   const [notifications, setNotifications] = useStored<NotificationLog[]>("gardenia-notifications-v1", [], saved => Array.isArray(saved) ? saved.filter(entry => !(entry as NotificationLog & { sample?: boolean; demo?: boolean }).sample && !(entry as NotificationLog & { demo?: boolean }).demo) : []);
@@ -115,6 +124,7 @@ function useRentalState() {
     return name;
   };
   const commitCategories = (nextCategories: string[], nextProducts: Product[], nextSettings: Settings) => {
+    if (snapshotWarning && nextProducts !== products) throw new Error("Cloud inventory is not fully confirmed. Keep your catalog draft and review the snapshot before saving.");
     const baseline = <T,>(key: string, fallback: T, expected: T, normalize: (value: T) => T = value => value) => {
       let raw: string | null; let latest: T;
       try { raw = localStorage.getItem(key); latest = raw === null ? fallback : JSON.parse(raw) as T; }
@@ -213,7 +223,7 @@ function useRentalState() {
     return result;
   };
   useEffect(() => {
-    if (!studio.user || !studio.cloud || !studio.productsLoaded || studio.syncedProducts.length === 0) return;
+    if (!studio.user || !studio.cloud || !studio.productsLoaded) return;
     const current = latestProductsRef.current;
     const sourceById = new Map(current.filter(item => item.source).map(item => [item.id, item.source]));
     const incoming = studio.syncedProducts.map(item => {
@@ -221,35 +231,60 @@ function useRentalState() {
       return reviewProduct(source ? { ...item, source } : item);
     });
     const merged = mergeWithPending(incoming, current, studio.pendingIds.products);
+    // Counts are limited by studio-store's existing queries (200). No server/cache
+    // or completeness metadata is available yet; never infer a deletion.
+    const decision = decideRentalSnapshotAdoption(studio.syncedProducts.length, 200, current, merged);
+    if (decision.adopt === false) {
+      updateSnapshotIssue("inventory", decision.reason);
+      return;
+    }
+    updateSnapshotIssue("inventory", undefined);
     if (JSON.stringify(merged) !== JSON.stringify(current)) {
       try { localStorage.setItem("gardenia-products-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
       latestProductsRef.current = merged;
       adoptProducts(merged);
     }
-  }, [studio.user, studio.cloud, studio.productsLoaded, studio.syncedProducts, studio.pendingIds.products]);
+  }, [studio.user, studio.cloud, studio.productsLoaded, studio.syncedProducts, studio.pendingIds.products, useLocalContent]);
   useEffect(() => {
-    if (!studio.user || !studio.cloud || !studio.blocksLoaded || studio.syncedBlocks.length === 0) return;
+    if (!studio.user || !studio.cloud || !studio.blocksLoaded) return;
     const current = latestBlocksRef.current;
     const merged = mergeWithPending(studio.syncedBlocks, current, studio.pendingIds.blocks);
+    // Counts are limited by studio-store's existing queries (200). No server/cache
+    // or completeness metadata is available yet; never infer a deletion.
+    const decision = decideRentalSnapshotAdoption(studio.syncedBlocks.length, 200, current, merged);
+    if (decision.adopt === false) {
+      updateSnapshotIssue("inventory holds", decision.reason);
+      return;
+    }
+    updateSnapshotIssue("inventory holds", undefined);
     if (JSON.stringify(merged) !== JSON.stringify(current)) {
       try { localStorage.setItem("gardenia-inventory-blocks-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
       latestBlocksRef.current = merged;
       adoptBlocks(merged);
     }
-  }, [studio.user, studio.cloud, studio.blocksLoaded, studio.syncedBlocks, studio.pendingIds.blocks]);
+  }, [studio.user, studio.cloud, studio.blocksLoaded, studio.syncedBlocks, studio.pendingIds.blocks, useLocalContent]);
   useEffect(() => {
-    if (!studio.user || !studio.cloud || !studio.ordersLoaded || studio.syncedOrders.length === 0) return;
+    if (!studio.user || !studio.cloud || !studio.ordersLoaded) return;
     const current = latestOrdersRef.current;
     const merged = mergeWithPending(studio.syncedOrders, current, studio.pendingIds.orders);
+    // Counts are limited by studio-store's existing queries (100). No server/cache
+    // or completeness metadata is available yet; never infer a deletion.
+    const decision = decideRentalSnapshotAdoption(studio.syncedOrders.length, 100, current, merged);
+    if (decision.adopt === false) {
+      updateSnapshotIssue("orders", decision.reason);
+      return;
+    }
+    updateSnapshotIssue("orders", undefined);
     if (JSON.stringify(merged) !== JSON.stringify(current)) {
       try { localStorage.setItem("gardenia-orders-v1", JSON.stringify(merged)); } catch { /* Keep in memory if storage is blocked. */ }
       latestOrdersRef.current = merged;
       adoptOrders(merged);
     }
-  }, [studio.user, studio.cloud, studio.ordersLoaded, studio.syncedOrders, studio.pendingIds.orders]);
+  }, [studio.user, studio.cloud, studio.ordersLoaded, studio.syncedOrders, studio.pendingIds.orders, useLocalContent]);
   // Guard every editor, importer and board at the shared write boundary. Read
   // the other local stores again, not just their potentially stale React lists.
   const setProducts = (change: SetStateAction<Product[]>) => {
+    if (snapshotWarning) throw new Error("Cloud inventory is not fully confirmed. Keep your catalog draft and review the snapshot before saving.");
     let beforeSnapshot: Product[] = [];
     let afterSnapshot: Product[] = [];
     storeProducts(latest => {
@@ -264,6 +299,7 @@ function useRentalState() {
     }
   };
   const setBlocks = (change: SetStateAction<InventoryBlock[]>) => {
+    if (snapshotWarning) throw new Error("Cloud inventory is not fully confirmed. Keep your hold draft and review the snapshot before saving.");
     let beforeSnapshot: InventoryBlock[] = [];
     let afterSnapshot: InventoryBlock[] = [];
     storeBlocks(latest => {
@@ -278,6 +314,7 @@ function useRentalState() {
     }
   };
   const setOrders = (change: SetStateAction<Order[]>) => {
+    if (snapshotWarning) throw new Error("Cloud rental records are not fully confirmed. Keep your booking draft and review the snapshot before saving.");
     let beforeSnapshot: Order[] = [];
     let afterSnapshot: Order[] = [];
     storeOrders(latest => {
@@ -316,13 +353,19 @@ function useRentalState() {
   // A removed/inactive item fails cartValid and can be reviewed or removed by
   // the visitor instead of silently deleting an in-progress quote.
   const [bagOpen, setBagOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  useEffect(() => { if (notice) { const id = window.setTimeout(() => setNotice(""), 3500); return () => window.clearTimeout(id); } }, [notice]);
+  const [temporaryNotice, setNotice] = useState("");
+  const notice = snapshotWarning || temporaryNotice;
+  useEffect(() => { if (temporaryNotice) { const id = window.setTimeout(() => setNotice(""), 3500); return () => window.clearTimeout(id); } }, [temporaryNotice]);
   const available = (id: string, date = eventDate) => {
+    // A retained local baseline is useful for review, not authorizing an
+    // allocation. Returning no allocatable quantity fails closed; the existing
+    // persistent notice explains that this does not establish zero live stock.
+    if (snapshotWarning) return 0;
     const product = products.find(item => item.id === id);
     return product?.active && !needsRentalInquiry(product) && isEventDate(date) ? calculateInventoryUsage(product, date, useLocalContent ? orders : [], blocks).remaining : 0;
   };
   const addToCart = (id: string, quantity = 1) => {
+    if (snapshotWarning) return false;
     if (!Number.isSafeInteger(quantity) || quantity < 1 || !products.find(p => p.id === id)?.active) return false;
     if (products.some(product => product.id === id && needsRentalInquiry(product))) { setNotice("This piece needs studio confirmation of its rate, rental units or finish allocation. Please inquire; it has not been added as a free rental."); return false; }
     if (!isEventDate(eventDate)) { setNotice("Select a current or future event date before adding pieces. Your existing quote is kept."); return false; }
@@ -344,6 +387,7 @@ function useRentalState() {
   };
   const updateQuantity = (id: string, quantity: number, date = eventDate) => {
     if (!Number.isSafeInteger(quantity) || quantity < 0) return false;
+    if (quantity > 0 && snapshotWarning) return false;
     if (quantity > 0 && products.some(product => product.id === id && needsRentalInquiry(product))) { setNotice("This piece needs studio review before it can be included in a calculated quote. Your selection is kept."); return false; }
     if (quantity > 0 && !products.find(product => product.id === id)?.active) { setNotice("This rental is no longer listed. Your selection is kept; remove it or ask Gardenia for an alternative."); return false; }
     // Only an explicit removal may delete a selection. A stock change must not
