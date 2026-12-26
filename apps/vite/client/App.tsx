@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, type ReactNode } from "react"
 import { ThemeProvider } from "next-themes"
 import { Navigate, useLocation } from "react-router-dom"
 import { BrowserRouter, Route, Routes } from "./lib/router"
@@ -11,7 +11,7 @@ import { MotionExperience } from "./components/motion/MotionExperience"
 import { GalleryProvider } from "./lib/gallery-store"
 import { GardeniaEditProvider } from "./lib/gardenia-edit"
 import { JournalProvider } from "./lib/journal-store"
-import { CompassProvider } from "./components/compass/CompassProvider"
+import { CompassProvider, useCompass } from "./components/compass/CompassProvider"
 import { CompassPanel } from "./components/compass/CompassPanel"
 import { GalleryCurationProvider } from "./lib/gallery-curation"
 import { ModalViewport } from "./components/ModalViewport"
@@ -75,6 +75,13 @@ function LegacyJournalIndex() {
   return <Navigate to={`/journal${location.search}${location.hash}`} state={location.state} replace />
 }
 
+// The existing Compass owns its own open state. JEPA listens only for the
+// explicit recommendation workspace, not browsing or tracking events.
+function BrowserIntelligence({ children }: { children: ReactNode }) {
+  const { open } = useCompass();
+  return <BrowserJepaProvider recommendationOpen={open}>{children}</BrowserJepaProvider>;
+}
+
 export default function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
@@ -86,12 +93,12 @@ export default function App() {
         <RentalProvider>
         <GalleryProvider>
         <JournalProvider>
-        <BrowserJepaProvider>
+        <CompassProvider>
+        <BrowserIntelligence>
         <GardeniaEditProvider>
         <WebsitePhotographyProvider>
         <GalleryCurationProvider>
         <GalleryAutomationProvider>
-        <CompassProvider>
         <PageSeo />
         <MotionExperience>
         <Suspense fallback={<RouteFallback />}>
@@ -144,12 +151,12 @@ export default function App() {
         </Suspense>
         <CompassPanel />
         </MotionExperience>
-        </CompassProvider>
         </GalleryAutomationProvider>
         </GalleryCurationProvider>
         </WebsitePhotographyProvider>
         </GardeniaEditProvider>
-        </BrowserJepaProvider>
+        </BrowserIntelligence>
+        </CompassProvider>
         </JournalProvider>
         </GalleryProvider>
         </RentalProvider>

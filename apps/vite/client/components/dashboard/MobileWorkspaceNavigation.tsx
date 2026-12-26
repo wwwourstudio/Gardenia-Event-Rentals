@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { lockPageScroll } from "../../lib/page-scroll-lock";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, BrainCircuit, CalendarDays, ChevronRight, CircleHelp, Clock3, FileText, LayoutDashboard, Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, ChevronRight, CircleHelp, Clock3, FileText, LayoutDashboard, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { adminNavigation } from "../../lib/admin-navigation";
+import { ownerEverydayNavigation, ownerMoreNavigation, ownerNavigationGroupFor } from "../../lib/owner-navigation";
 import type { WorkspaceRecent } from "../../lib/workspace-recents";
 import "./mobile-workspace-navigation.css";
 
-type Group = "work" | "content" | "studio" | "recent";
+type Group = "everyday" | "more" | "recent";
 const groups = {
-  work: { title: "Daily operations", source: "DAILY OPERATIONS" },
-  content: { title: "Collection & content", source: "COLLECTION & CONTENT" },
-  studio: { title: "Insights & studio settings", source: "" },
-  recent: { title: "Recent actions", source: "" },
+  everyday: { title: "Everyday work" },
+  more: { title: "More tools" },
+  recent: { title: "Recent actions" },
 };
 type Props = {
   open: boolean;
@@ -30,7 +30,7 @@ export function MobileWorkspaceNavigation({ open, onOpen, onClose, onSearch, onC
   const { pathname } = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
-  const [group, setGroup] = useState<Group>("work");
+  const [group, setGroup] = useState<Group>("everyday");
   const [announcement, setAnnouncement] = useState("");
   const close = useRef(onClose);
   close.current = onClose;
@@ -38,8 +38,7 @@ export function MobileWorkspaceNavigation({ open, onOpen, onClose, onSearch, onC
     if (!open || !dialog.current) return;
     const element = dialog.current;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const route = adminNavigation.find(item => item.to === pathname || (item.to !== "/dashboard" && pathname.startsWith(`${item.to}/`)));
-    setGroup(route?.group === "COLLECTION & CONTENT" ? "content" : route && route.group !== "DAILY OPERATIONS" ? "studio" : "work");
+    setGroup(ownerNavigationGroupFor(pathname));
     setAnnouncement("");
     if (!element.open) element.showModal();
     const releaseScroll = lockPageScroll();
@@ -55,14 +54,14 @@ export function MobileWorkspaceNavigation({ open, onOpen, onClose, onSearch, onC
   }, [open, pathname]);
   useEffect(() => { scrollArea.current?.scrollTo(0, 0); }, [group, open]);
   const handoff = (action: () => void) => { onClose(); requestAnimationFrame(action); };
-  const moreActive = !["/dashboard", "/dashboard/quotes", "/dashboard/calendar"].includes(pathname);
-  const shortcuts = adminNavigation.filter(item => group === "studio" ? ["INSIGHTS & GUIDANCE", "STUDIO SETTINGS"].includes(item.group) : item.group === groups[group].source);
+  const moreActive = !["/dashboard", "/dashboard/quotes", "/dashboard/orders"].includes(pathname);
+  const shortcuts = group === "more" ? ownerMoreNavigation : group === "everyday" ? ownerEverydayNavigation : [];
 
   return <>
     <nav aria-label="Mobile workspace quick access" className="mobile-workspace-dock fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-input bg-background px-ds-xs xl:hidden">
       <NavLink to="/dashboard" end className="type-caption flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"><LayoutDashboard size={20} aria-hidden="true" />Today</NavLink>
       <NavLink to="/dashboard/quotes" className="type-caption relative flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"><FileText size={20} aria-hidden="true" /><span>Requests</span>{fresh > 0 && <span aria-label={`${fresh} new requests`} className="type-caption absolute right-0 top-0 bg-primary px-ds-xs text-primary-foreground">{fresh > 99 ? "99+" : fresh}</span>}</NavLink>
-      <NavLink to="/dashboard/calendar" className="type-caption flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"><CalendarDays size={20} aria-hidden="true" />Calendar</NavLink>
+      <NavLink to="/dashboard/orders" className="type-caption flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary aria-[current=page]:border-primary aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"><ShoppingBag size={20} aria-hidden="true" />Bookings</NavLink>
       <button type="button" onClick={onSearch} aria-haspopup="dialog" className="type-caption flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary"><Search size={20} aria-hidden="true" />Search</button>
       <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-workspace-menu" data-active={moreActive} className="type-caption flex min-w-0 flex-col items-center justify-center gap-ds-xs border-t-2 border-transparent text-muted-foreground hover:bg-secondary data-[active=true]:border-primary data-[active=true]:bg-secondary data-[active=true]:text-foreground aria-expanded:bg-secondary"><Menu size={20} aria-hidden="true" />Menu</button>
     </nav>
@@ -75,12 +74,11 @@ export function MobileWorkspaceNavigation({ open, onOpen, onClose, onSearch, onC
         <div><p className="type-caption text-muted-foreground">GARDENIA / OWNER WORKSPACE</p><h2 id="mobile-workspace-menu-title" className="workspace-section-title mt-ds-xs">Your studio, one tap away</h2></div>
         <button type="button" onClick={onClose} aria-label="Close workspace menu" className="flex size-11 shrink-0 items-center justify-center border border-input hover:bg-secondary"><X size={20} aria-hidden="true" /></button>
       </header>
-      <div className="grid shrink-0 grid-cols-2 gap-ds-sm px-ds-md py-ds-md">
+      <div className="grid shrink-0 gap-ds-sm px-ds-md py-ds-md">
         <button type="button" onClick={() => handoff(onSearch)} className="ds-button ds-button-primary"><Search size={18} aria-hidden="true" />Search studio</button>
-        <button type="button" onClick={() => handoff(onCompass)} disabled={compassDisabled} className="ds-button ds-button-secondary"><BrainCircuit size={18} aria-hidden="true" />Compass</button>
       </div>
       <div className="ds-tabs min-h-0 flex-1 overflow-hidden">
-        <div role="tablist" aria-label="Shortcut groups" className="ds-tab-list mx-ds-md grid shrink-0 grid-cols-4 gap-ds-xs" onKeyDown={event => {
+        <div role="tablist" aria-label="Shortcut groups" className="ds-tab-list mx-ds-md grid shrink-0 grid-cols-3 gap-ds-xs" onKeyDown={event => {
           if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
           event.preventDefault();
           const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -88,13 +86,13 @@ export function MobileWorkspaceNavigation({ open, onOpen, onClose, onSearch, onC
           const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
           tabs[next]?.focus(); tabs[next]?.click();
         }}>
-          <button type="button" role="tab" id="mobile-nav-work" aria-selected={group === "work"} tabIndex={group === "work" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("work")} className="ds-tab">Work</button>
-          <button type="button" role="tab" id="mobile-nav-content" aria-selected={group === "content"} tabIndex={group === "content" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("content")} className="ds-tab">Content</button>
-          <button type="button" role="tab" id="mobile-nav-studio" aria-selected={group === "studio"} tabIndex={group === "studio" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("studio")} className="ds-tab">Studio</button>
+          <button type="button" role="tab" id="mobile-nav-everyday" aria-selected={group === "everyday"} tabIndex={group === "everyday" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("everyday")} className="ds-tab">Work</button>
+          <button type="button" role="tab" id="mobile-nav-more" aria-selected={group === "more"} tabIndex={group === "more" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("more")} className="ds-tab">More</button>
           <button type="button" role="tab" id="mobile-nav-recent" aria-selected={group === "recent"} tabIndex={group === "recent" ? 0 : -1} aria-controls="mobile-shortcut-panel" onClick={() => setGroup("recent")} className="ds-tab">Recent</button>
         </div>
         <div ref={scrollArea} role="tabpanel" id="mobile-shortcut-panel" aria-labelledby={`mobile-nav-${group}`} tabIndex={0} className="mobile-shortcut-panel ds-tab-panel min-h-0 flex-1 overflow-y-auto px-ds-md pb-ds-md">
           <div className="flex items-center justify-between gap-ds-sm"><h3 className="type-label py-ds-md text-foreground">{groups[group].title}</h3>{group === "recent" && recents.length > 0 && <button type="button" onClick={() => { onClearRecents(); setAnnouncement("Recent actions cleared for this tab."); }} className="type-label min-h-11 px-ds-sm text-muted-foreground underline underline-offset-4">Clear</button>}</div>
+          {group === "more" && <button type="button" onClick={() => handoff(onCompass)} disabled={compassDisabled} className="ds-button ds-button-secondary mb-ds-md w-full"><BrainCircuit size={18} aria-hidden="true" />Open Compass guidance</button>}
           {group === "recent" ? <>
             <p className="type-caption mb-ds-sm text-muted-foreground">Reopen a workspace or tool. This tab only; no customer details or search terms.</p>
             {recents.length ? <ol className="divide-y divide-border border-y border-border">{recents.map((recent, index) => {
