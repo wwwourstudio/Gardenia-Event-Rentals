@@ -35,6 +35,7 @@ import {
   OperationType,
 } from "./firebase";
 import { assertStudioRecordVersion, readStudioRecords } from "./studio-record-version";
+import { sameStudioWebIdentity, studioConnectionIdentity } from "./studio-connection-identity";
 import {
   enqueueOutboxEntries,
   isAuthTokenError,
@@ -301,7 +302,7 @@ const emptyErrors = { clients: "", messages: "", quotes: "", products: "", block
 
 function useStudioState() {
   const [config, setConfig] = useState<CloudConfig | null>(() => readInitialConfig());
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<{ auth: typeof provisionedAuth; user: User | null } | null>(null);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [syncedQuotes, setSyncedQuotes] = useState<QuoteRequest[]>([]);
@@ -327,25 +328,28 @@ function useStudioState() {
   const flushInFlight = useRef(false);
   const source = useRef("");
 
-  const usingProvisioned = Boolean(
-    config &&
-      config.projectId === defaultFirebaseConfig.projectId &&
-      config.appId === defaultFirebaseConfig.appId
-  );
+  const identity = useMemo(() => studioConnectionIdentity(config, defaultFirebaseConfig), [config]);
+  const usingProvisioned = identity?.kind === "provisioned";
 
   const services = useMemo(() => {
-    if (!config?.projectId || !config.apiKey || !config.authDomain || !config.appId) return null;
-    if (usingProvisioned) {
+    if (!config || !identity) return null;
+    if (identity.kind === "provisioned") {
       return { auth: provisionedAuth, db: provisionedDb };
     }
     try {
-      const name = `gardenia-${config.projectId}`;
-      const app = getApps().find(item => item.name === name) ?? initializeApp(config, name);
-      return { auth: getAuth(app), db: createCachedFirestore(app) };
+      const existing = getApps().find(item => item.name === identity.appName);
+      if (existing && !sameStudioWebIdentity(existing.options, config)) return null;
+      const app = existing ?? initializeApp({
+        apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId, appId: config.appId,
+      }, identity.appName);
+      return { auth: getAuth(app), db: createCachedFirestore(app, identity.databaseId) };
     } catch {
       return null;
     }
-  }, [config, usingProvisioned]);
+  }, [config, identity]);
+
+  // A session read from one SDK instance is never a session for another.
+  const user = services && session?.auth === services.auth ? session.user : null;
 
   const pendingIds = useMemo(
     () => pendingIdsForOwner(outboxEntries, user?.uid ?? null),
@@ -426,7 +430,7 @@ function useStudioState() {
 
   useEffect(() => {
     if (!services) {
-      setUser(null);
+      setSession(null);
       setAuthInitializing(false);
       setRecordLoading(false);
       setAuthError(config ? "The studio connection is incomplete. Review your Firebase configuration in Data & access." : "");
@@ -443,17 +447,22 @@ function useStudioState() {
     }
     setAuthInitializing(true);
     setAuthError("");
-    return onAuthStateChanged(
+    let active = true;
+    const stop = onAuthStateChanged(
       services.auth,
       account => {
-        setUser(account);
+        if (!active) return;
+        setSession({ auth: services.auth, user: account });
         setAuthInitializing(false);
       },
       failure => {
+        if (!active) return;
+        setSession(null);
         setAuthError(connectionFailure(failure, "Studio sign-in"));
         setAuthInitializing(false);
       }
     );
+    return () => { active = false; stop(); };
   }, [services, config, attempt]);
 
   const clearCloudData = () => {
@@ -485,7 +494,7 @@ function useStudioState() {
       setAuthError("Please verify your Google account email before accessing synced studio records.");
       return;
     }
-    const identity = `${config?.projectId}:${user.uid}`;
+    const identity = JSON.stringify([services.auth.app.name, user.uid]);
     if (source.current !== identity) clearCloudData();
     source.current = identity;
     setRecordLoading(true);
@@ -797,7 +806,7 @@ function useStudioState() {
     }
     setAuthError("");
     setLoadErrors(emptyErrors);
-    setUser(null);
+    setSession(null);
     setConfig(value);
   };
 
@@ -820,7 +829,7 @@ function useStudioState() {
 
   const logout = async () => {
     if (services) await signOut(services.auth);
-    setUser(null);
+    setSession(null);
     clearCloudData();
   };
 
