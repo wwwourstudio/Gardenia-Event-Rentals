@@ -51,6 +51,26 @@ function OwnerWorkspace() {
   const page = adminNavigation.find(item => item.to === pathname) ?? (pathname.includes("/journal/") ? { label: "Journal writer" } : { label: "Workspace" });
   const selectedGallery = pathname === "/dashboard/gallery" ? new URLSearchParams(search).get("gallery") : null;
   const preview = selectedGallery ? { to: `/gallery/${encodeURIComponent(selectedGallery)}?preview=1&studioPreview=1`, label: "Preview gallery" } : publicPreviews[pathname.startsWith("/dashboard/journal/") ? "/dashboard/journal" : pathname] ?? { to: "/?studioPreview=1", label: "Preview website" };
+  // Authentication alone does not mean that records have synced.
+  const syncStatus = !studio.cloud
+    ? "Device-local workspace"
+    : studio.authInitializing
+      ? "Checking studio session…"
+      : !studio.user
+        ? "Cloud sync · Sign in"
+        : studio.isOffline
+          ? studio.pendingSyncCount > 0 ? `Offline · ${studio.pendingSyncCount} queued` : "Offline · Records may be stale"
+          : studio.error
+            ? "Cloud sync · Needs attention"
+            : studio.loading
+              ? "Loading cloud records…"
+              : studio.pendingSyncCount > 0
+                ? `Cloud sync · ${studio.pendingSyncCount} queued`
+                : studio.hasPendingWrites
+                  ? "Cloud changes pending"
+                  : studio.fromCache
+                    ? "Cloud records · Cached"
+                    : "Firestore connected";
   const fresh = requests.filter(item => !item.archived && item.stage === "New").length;
   const locked = studio.cloud && !studio.user && !["/dashboard/data", "/dashboard/connections"].includes(pathname);
   const showContext = showGuidance && !locked;
@@ -96,7 +116,7 @@ function OwnerWorkspace() {
         </div>
       </div>
       </StudioPageBoundary>
-      <footer className="flex flex-wrap items-center justify-between gap-ds-md border-t border-border px-ds-xl py-ds-md"><Link to="/dashboard/data" className="type-caption flex min-h-11 items-center gap-ds-sm text-muted-foreground"><HardDrive size={14} />{studio.user ? `Firebase synced · ${studio.user.email}` : "Cloud sync · Sign in in Data & access"}</Link><Link to="/dashboard/connections" className="type-label flex min-h-11 items-center gap-ds-sm">Connections & launch<ArrowUpRight size={14} /></Link></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-ds-md border-t border-border px-ds-xl py-ds-md"><Link to="/dashboard/data" className="type-caption flex min-h-11 items-center gap-ds-sm text-muted-foreground"><HardDrive size={14} />{syncStatus}</Link><Link to="/dashboard/connections" className="type-label flex min-h-11 items-center gap-ds-sm">Connections & launch<ArrowUpRight size={14} /></Link></footer>
       <MobileWorkspaceNavigation open={mobileOpen} onOpen={() => setMobileOpen(true)} onClose={() => setMobileOpen(false)} onSearch={openSearch} onCompass={toggleGuidance} onWelcome={openWelcome} compassDisabled={!!locked} fresh={fresh} recents={recents} onClearRecents={clearRecents} />
     </div>
     <WorkspaceSearch open={searchOpen} onClose={() => setSearchOpen(false)} allowRecords={!locked && (!studio.cloud || !!studio.user)} />
