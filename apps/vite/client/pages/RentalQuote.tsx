@@ -47,7 +47,8 @@ export default function RentalQuote() {
     if (!documentRef.current || exporting.current) return;
     exporting.current = true; setDownloading(true); setExportError("");
     try {
-      await downloadQuotePdf(documentRef.current, `Gardenia-Estimate-${reference}.pdf`); setNotice("Your Gardenia estimate PDF is ready.");
+      const result = await downloadQuotePdf(documentRef.current, `Gardenia-Estimate-${reference}.pdf`);
+      setNotice(result.format === "text" ? "Your Gardenia estimate PDF is ready in a simplified local format." : result.remoteImagesOmitted ? "Your estimate PDF is ready. Remote images were omitted; quote details are unchanged." : "Your Gardenia estimate PDF is ready.");
       const signature = JSON.stringify({ cart, total, deposit, eventDate, eventPlan, address });
       if (notify && notificationIsEnabled(connections, "Quote downloaded") && signature !== notified.current) {
         setNotificationStatus("PDF downloaded. Sending your consented studio notification…");

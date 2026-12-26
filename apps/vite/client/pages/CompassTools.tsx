@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
 import type { CompassView } from "../lib/compass";
-import { useCompass } from "../components/compass/CompassProvider";
+import { CompassToolNavigation, useCompass } from "../components/compass/CompassProvider";
 import { PathwayWorkbench } from "../components/compass/PathwayWorkbench";
 import { ContextWorkbench } from "../components/compass/ContextWorkbench";
 import { SceneDirections } from "../components/compass/SceneDirections";
@@ -19,6 +19,7 @@ export default function CompassTools() {
   const requested = params.get("tool");
   const view: CompassView = tools.includes(requested as CompassView) ? requested as CompassView : "pathway";
   const tabs = useRef<HTMLDivElement>(null);
+  const actionFocus = useRef<CompassView | null>(null);
   useEffect(() => {
     setView(view);
   }, [view, setView]);
@@ -27,6 +28,18 @@ export default function CompassTools() {
     if (tool === "pathway") next.delete("tool"); else next.set("tool", tool);
     navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { preventScrollReset: true });
   };
+  const navigateFromPanel = (next: CompassView) => {
+    const tool = next === "brief" ? "prepare" : next;
+    if (!tools.includes(tool)) return;
+    actionFocus.current = tool;
+    selectTool(tool);
+  };
+  useEffect(() => {
+    if (actionFocus.current !== view) return;
+    actionFocus.current = null;
+    const target = document.getElementById(view === "prepare" ? "compass-plan-date" : `tools-panel-${view}`);
+    target?.focus();
+  }, [view]);
   const navigateTabs = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const buttons = Array.from(tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') || []);
@@ -50,11 +63,13 @@ export default function CompassTools() {
         <button type="button" role="tab" id="tools-tab-simulate" aria-controls="tools-panel-simulate" aria-selected={view === "simulate"} tabIndex={view === "simulate" ? 0 : -1} onClick={() => selectTool("simulate")} className="ds-tab min-h-12">Compare & save scenarios</button>
         <button type="button" role="tab" id="tools-tab-prepare" aria-controls="tools-panel-prepare" aria-selected={view === "prepare"} tabIndex={view === "prepare" ? 0 : -1} onClick={() => selectTool("prepare")} className="ds-tab min-h-12">Full event brief</button>
       </div>
+      <CompassToolNavigation view={view} onNavigate={navigateFromPanel}>
       <div role="tabpanel" id="tools-panel-pathway" aria-labelledby="tools-tab-pathway" hidden={view !== "pathway"} tabIndex={0} className="pt-ds-xl">{view === "pathway" && <PathwayWorkbench />}</div>
       <div role="tabpanel" id="tools-panel-context" aria-labelledby="tools-tab-context" hidden={view !== "context"} tabIndex={0} className="pt-ds-xl">{view === "context" && <ContextWorkbench />}</div>
       <div role="tabpanel" id="tools-panel-discover" aria-labelledby="tools-tab-discover" hidden={view !== "discover"} tabIndex={0} className="pt-ds-xl">{view === "discover" && <SceneDirections />}</div>
       <div role="tabpanel" id="tools-panel-simulate" aria-labelledby="tools-tab-simulate" hidden={view !== "simulate"} tabIndex={0} className="pt-ds-xl">{view === "simulate" && <SceneSimulator />}</div>
       <div role="tabpanel" id="tools-panel-prepare" aria-labelledby="tools-tab-prepare" hidden={view !== "prepare"} tabIndex={0} className="pt-ds-xl">{view === "prepare" && <ScenePlan />}</div>
+      </CompassToolNavigation>
     </div>
   </main>;
 }
