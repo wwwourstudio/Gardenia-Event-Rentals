@@ -1,0 +1,20 @@
+# Gardenia owner handoff — implementation contract (not deployed)
+
+Goal: give the client a three-step setup link with their own accounts. The current test app uses a developer Firebase project and a bootstrap administrator identity in Firestore rules. The storefront uses a separate deployment config. A Google login does not provision a project, authorize Gmail or Calendar, or change the production domain.
+
+## Three connections
+
+1. **GitHub:** Client signs in or creates their own account and accepts any terms. Use a narrowly scoped GitHub App; with authorization copy a sanitized, version-pinned private template repository (no test clients, credentials, personal notes, or collaborator access) into their namespace. Record repository ID and owner, not just typed URL. Keep upstream Axiom immutable and version-pinned; updates qualify in isolated preview before release. GitHub App callback validates state; secrets/tokens stay server-side. [GitHub template documentation](https://docs.github.com/en/rest/repos/repos#create-a-repository-using-a-template).
+2. **Google:** Prompt for separate consent for project provisioning and the relevant Workspace services. Create or select a client-owned Google Cloud/Firebase project, register the web app, configure separate owner/customer authentication, Firestore and media storage, and deploy reviewed rules to that project. Remove test bootstrap access only after verifying client owner membership and recovery; do not copy developer data or create cross-project access. Owner's Gmail and Calendar require their own scoped grants and a verified callback. Email drafts and calendar proposals default to owner review. Validate both OAuth and real data read/write with isolated test records; a public listing is not live stock, and a quote is not a booking. Use transactional reservations/authoritative pricing before inventory confirmation. [Firebase management API](https://firebase.google.com/docs/projects/api/workflow_set-up-and-manage-project) · [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) · [Calendar scopes](https://developers.google.com/workspace/calendar/api/auth).
+3. **GoDaddy:** With a specifically authorized domain credential, list available domains. Select the domain, present exact existing/required DNS changes, preserve MX, SPF, DKIM, DMARC and all unrelated records, and require final client approval before changing traffic. Domain API eligibility varies; guided DNS instructions are the fallback. Use Firebase Hosting custom-domain verification and wait for DNS and TLS before marking live. [GoDaddy API auth](https://developer.godaddy.com/en/docs/api-users) · [Firebase custom domain](https://firebase.google.com/docs/hosting/custom-domain).
+
+## Readiness and ownership
+
+No browser-held service credentials, no auto-accept legal terms, no automatic domain switch. A trusted provisioning service must validate provider results, maintain idempotent setup state keyed to client and project, and separate preview from publish. Show progress from provider receipts, not a local checkbox. For persistent offline Gmail/Calendar use, refresh tokens require a secure server-side store and independent revocation. Rust/WebGPU is the local Axiom compute layer, not a substitute for provider authentication. JEPA can explain the next step and draft operations, but cannot grant itself privileges or publish without independent approval.
+
+The offline preflight checks only configuration consistency and rejects the developer test project or old test administrator marker:
+```sh
+node scripts/check-owner-handoff.mjs CLIENT_PROJECT_ID CLIENT_OWNER_EMAIL CLIENT_DOMAIN
+node scripts/owner-handoff-preflight.test.mjs
+```
+It deliberately does not verify IAM, rules semantics, DNS, Gmail, or any service readiness. Use the Firebase Emulator Suite with demo/test fixtures and separate authenticated owner/customer acceptance tests before deploying. The test app's currently configured account is not a valid client handoff. No changes to existing Firebase configuration, rules, DNS, users, or deployed data are made by this PR.
