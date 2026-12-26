@@ -12,7 +12,8 @@ function read(): AdminPreferences {
 }
 function useWorkspaceState() {
   const [preferences, setPreferences] = useState(read);
-  const [onboardingOpen, setOnboardingOpen] = useState(() => !read().dismissed);
+  // The workspace offers onboarding after the studio session is resolved.
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const save = (patch: Partial<AdminPreferences>) => {
     const next = { ...preferences, ...patch };
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { throw new Error("Your preferences could not be saved. Free browser storage and try again; your draft is still open."); }

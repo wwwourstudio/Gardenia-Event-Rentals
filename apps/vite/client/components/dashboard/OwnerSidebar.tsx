@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowUpRight, BrainCircuit, ChevronDown, ChevronRight, CircleHelp, PanelLeftClose, PanelLeftOpen, Search, Settings2 } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, CircleHelp, PanelLeftClose, PanelLeftOpen, Search, Settings2 } from "lucide-react";
 import { adminNavigation } from "../../lib/admin-navigation";
 import { useAdminWorkspace } from "../../lib/admin-workspace";
 import { useOperations } from "../../lib/operations-context";
@@ -102,11 +102,6 @@ export function OwnerSidebar({ collapsed, onToggle, onSearch, onWelcome, fresh }
     </nav>
 
     <div className="shrink-0 border-t border-primary-foreground/15 px-ds-md pb-ds-md pt-ds-md group-data-[compact=true]/sidebar:px-ds-sm">
-      <Link to="/dashboard/intelligence" title="JEPA Compass · prototype guidance" className="group/compass flex items-start gap-ds-sm border border-primary-foreground/20 bg-primary-foreground/5 p-ds-md text-primary-foreground hover:border-primary-foreground/50 hover:bg-primary-foreground/10 group-data-[compact=true]/sidebar:justify-center group-data-[compact=true]/sidebar:border-transparent group-data-[compact=true]/sidebar:p-ds-sm">
-        <BrainCircuit size={20} className="shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1 group-data-[compact=true]/sidebar:hidden"><span className="type-label block text-primary-foreground">JEPA Compass</span><span className="type-caption mt-ds-xs block text-primary-foreground/65">Prototype · local guidance</span><span className="type-caption mt-ds-xs block text-primary-foreground/80">{`${operations.signals.length} signals to explore`}</span></div>
-        <ArrowUpRight size={14} className="shrink-0 text-primary-foreground/60 group-data-[compact=true]/sidebar:hidden" aria-hidden="true" />
-      </Link>
       <div className="mt-ds-sm flex items-center gap-ds-xs group-data-[compact=true]/sidebar:flex-col">
         <Link to="/" title="View Gardenia website" aria-label="View Gardenia website" className="type-label flex min-h-11 min-w-0 flex-1 items-center gap-ds-sm px-ds-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground group-data-[compact=true]/sidebar:w-full group-data-[compact=true]/sidebar:justify-center"><ArrowUpRight size={18} className="shrink-0" aria-hidden="true" /><span className="group-data-[compact=true]/sidebar:sr-only">View website</span></Link>
         <button type="button" onClick={onWelcome} title="Welcome guide" aria-label="Open admin welcome guide" className="ds-button ds-button-secondary sidebar-icon-button size-11 shrink-0 border-transparent p-ds-sm text-primary-foreground/70 hover:border-primary-foreground/30 hover:bg-primary-foreground/10 hover:text-primary-foreground"><CircleHelp size={18} aria-hidden="true" /></button>

@@ -38,9 +38,10 @@ function OwnerWorkspace() {
   const { search } = location;
   const studio = useStudio();
   const requests = useQuoteRequests();
-  const { setOnboardingOpen } = useAdminWorkspace();
+  const { preferences, setOnboardingOpen } = useAdminWorkspace();
   const { inspect, setModelRequestOpen } = useOperations();
   const previousLocation = useRef(location.key);
+  const offeredWelcome = useRef(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showGuidance, setShowGuidance] = useState(false);
@@ -53,10 +54,18 @@ function OwnerWorkspace() {
   const preview = selectedGallery ? { to: `/gallery/${encodeURIComponent(selectedGallery)}?preview=1&studioPreview=1`, label: "Preview gallery" } : publicPreviews[pathname.startsWith("/dashboard/journal/") ? "/dashboard/journal" : pathname] ?? { to: "/?studioPreview=1", label: "Preview website" };
   const fresh = requests.filter(item => !item.archived && item.stage === "New").length;
   const locked = studio.cloud && !studio.user && !["/dashboard/data", "/dashboard/connections"].includes(pathname);
-  const showContext = showGuidance && !locked;
+  const canOpenCompass = !studio.authInitializing && (!studio.cloud || !!studio.user);
+  const showContext = showGuidance && canOpenCompass;
   const openSearch = () => { remember("search"); setSearchOpen(true); };
   const openWelcome = () => { remember("welcome"); setOnboardingOpen(true); };
-  const toggleGuidance = () => { if (!showGuidance) remember("compass"); setShowGuidance(value => !value); };
+  const toggleGuidance = () => { if (!canOpenCompass) return; if (!showGuidance) remember("compass"); setShowGuidance(value => !value); };
+  useEffect(() => {
+    // Optional setup must never cover the authentication gate or interrupt a
+    // workspace action already in progress. The explicit Welcome control stays available.
+    if (offeredWelcome.current || preferences.dismissed || preferences.onboarded || studio.authInitializing || (studio.cloud && !studio.user)) return;
+    offeredWelcome.current = true;
+    if (!searchOpen && !mobileOpen && !showGuidance && !document.querySelector("dialog[open]")) setOnboardingOpen(true);
+  }, [preferences.dismissed, preferences.onboarded, studio.authInitializing, studio.cloud, studio.user, searchOpen, mobileOpen, showGuidance, setOnboardingOpen]);
   useEffect(() => {
     if (previousLocation.current === location.key) return;
     previousLocation.current = location.key;
@@ -82,7 +91,7 @@ function OwnerWorkspace() {
         <nav aria-label="Studio breadcrumb" className="owner-breadcrumb flex min-w-0 items-center gap-ds-sm"><button type="button" aria-label="Open owner navigation" aria-haspopup="dialog" aria-controls="mobile-workspace-menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="type-label flex min-h-12 shrink-0 items-center justify-center gap-ds-sm border border-input px-ds-sm xl:hidden"><Menu size={20} aria-hidden="true" />Menu</button><Link to="/dashboard" className="type-caption hidden min-h-11 shrink-0 items-center text-muted-foreground hover:underline 2xl:inline-flex">Studio</Link><ChevronRight size={13} className="hidden shrink-0 text-muted-foreground 2xl:block" aria-hidden="true" /><span aria-current="page" title={page.label} className="type-label truncate">{page.label}</span></nav>
         <button type="button" onClick={openSearch} aria-haspopup="dialog" aria-label="Search studio, products, quotes, and clients" className="owner-search-trigger type-label ml-auto flex min-h-12 min-w-0 items-center gap-ds-md border border-input bg-muted/30 px-ds-md text-muted-foreground hover:bg-secondary sm:max-w-md sm:flex-1 lg:ml-0"><Search size={18} className="shrink-0" aria-hidden="true" /><span className="truncate whitespace-nowrap text-left">Search products, quotes, clients…</span><kbd className="type-caption ml-auto hidden shrink-0 whitespace-nowrap border border-border bg-background px-ds-sm 2xl:inline">⌘ / Ctrl K</kbd></button>
         <div className="owner-header-actions flex shrink-0 items-center gap-ds-sm lg:gap-ds-lg">
-          <button type="button" aria-label="Open workspace Compass" aria-haspopup="dialog" aria-expanded={showContext} aria-controls="workspace-guidance" onClick={toggleGuidance} disabled={locked} className="type-label flex min-h-12 items-center gap-ds-sm border border-border px-ds-sm hover:bg-secondary aria-expanded:bg-secondary disabled:opacity-50 sm:px-ds-md"><BrainCircuit size={18} className="shrink-0" aria-hidden="true" /><span>Compass</span></button>
+          <button type="button" aria-label="Open workspace Compass" aria-haspopup="dialog" aria-expanded={showContext} aria-controls="workspace-guidance" onClick={toggleGuidance} disabled={!canOpenCompass} className="type-label flex min-h-12 items-center gap-ds-sm border border-border px-ds-sm hover:bg-secondary aria-expanded:bg-secondary disabled:opacity-50 sm:px-ds-md"><BrainCircuit size={18} className="shrink-0" aria-hidden="true" /><span>Compass</span></button>
           <Link to={preview.to} target="_blank" rel="noopener noreferrer" aria-label={`${preview.label} (opens in a new tab)`} className="type-label hidden min-h-11 items-center gap-ds-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline lg:flex"><span>{preview.label}</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>
       </header>
@@ -97,7 +106,7 @@ function OwnerWorkspace() {
       </div>
       </StudioPageBoundary>
       <footer className="flex flex-wrap items-center justify-between gap-ds-md border-t border-border px-ds-xl py-ds-md"><Link to="/dashboard/data" className="type-caption flex min-h-11 items-center gap-ds-sm text-muted-foreground"><HardDrive size={14} />{studio.user ? `Firebase synced · ${studio.user.email}` : "Cloud sync · Sign in in Data & access"}</Link><Link to="/dashboard/connections" className="type-label flex min-h-11 items-center gap-ds-sm">Connections & launch<ArrowUpRight size={14} /></Link></footer>
-      <MobileWorkspaceNavigation open={mobileOpen} onOpen={() => setMobileOpen(true)} onClose={() => setMobileOpen(false)} onSearch={openSearch} onCompass={toggleGuidance} onWelcome={openWelcome} compassDisabled={!!locked} fresh={fresh} recents={recents} onClearRecents={clearRecents} />
+      <MobileWorkspaceNavigation open={mobileOpen} onOpen={() => setMobileOpen(true)} onClose={() => setMobileOpen(false)} onSearch={openSearch} onCompass={toggleGuidance} onWelcome={openWelcome} compassDisabled={!canOpenCompass} fresh={fresh} recents={recents} onClearRecents={clearRecents} />
     </div>
     <WorkspaceSearch open={searchOpen} onClose={() => setSearchOpen(false)} allowRecords={!locked && (!studio.cloud || !!studio.user)} />
     <WorkspaceIntelligenceBar expanded={showContext} onToggle={toggleGuidance} />
