@@ -4,15 +4,15 @@ import { ArrowUpRight, Calculator, Download, Copy } from "lucide-react";
 import { displayDate, useRentals } from "../../lib/rental-store";
 import { isEventDate, isGuestCount } from "../../lib/public-validation";
 import { useBriefPdf } from "../../lib/use-brief-pdf";
+import { applyTableEstimate, estimateDiningTables, planningSeats } from "../../lib/table-planning";
 
 const checklistKey = "gardenia-planning-checklist-v1";
 
 export function EventPlanTools() {
   const { cart, products, eventPlan, setEventPlan, eventDate, address } = useRentals();
   const { exportPdf, exporting } = useBriefPdf();
-  const [seats, setSeats] = useState("8");
+  const seats = planningSeats(eventPlan);
   const [message, setMessage] = useState("");
-  const [tableNotice, setTableNotice] = useState("");
   const [storageError, setStorageError] = useState(false);
   const [checked, setChecked] = useState<string[]>(() => {
     try { const saved: unknown = JSON.parse(localStorage.getItem(checklistKey) || "[]"); return Array.isArray(saved) ? saved.filter((value): value is string => typeof value === "string") : []; }
@@ -25,7 +25,7 @@ export function EventPlanTools() {
   const toggle = (id: string) => setChecked(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id]);
   const validGuests = isGuestCount(eventPlan.guests, 10000);
   const validSeats = isGuestCount(seats, 100);
-  const tables = validGuests && validSeats ? Math.ceil(Number(eventPlan.guests) / Number(seats)) : null;
+  const tables = estimateDiningTables(eventPlan.guests, seats);
   const completed = ["venue", "measurements", "logistics", "review"].filter(id => checked.includes(id)).length;
   const brief = () => [
     "GARDENIA / MY EVENT BRIEF", "Planning draft — not a reservation or a submitted request.", "",
@@ -61,13 +61,13 @@ export function EventPlanTools() {
       <h2 id="table-tool-title" className="type-heading mt-ds-sm">Room for everyone.</h2>
       <p className="type-body mt-ds-md text-muted-foreground">Estimate dining tables from your guest count. Your venue can confirm the right layout.</p>
       <div className="mt-ds-lg grid grid-cols-2 items-end gap-ds-lg">
-        <div className="ds-field"><label htmlFor="planner-seats" className="ds-field-label">Guests per table</label><input id="planner-seats" type="number" min="1" max="100" step="1" inputMode="numeric" value={seats} onChange={event => { setSeats(event.target.value); setTableNotice(""); }} className="ds-input planning-input" aria-invalid={!!seats && !validSeats} aria-describedby={!validSeats ? "planner-seats-help" : undefined} /></div>
+        <div className="ds-field"><label htmlFor="planner-seats" className="ds-field-label">Guests per table</label><input id="planner-seats" type="number" min="1" max="100" step="1" inputMode="numeric" value={seats} onChange={event => { setEventPlan(previous => ({ ...previous, seatsPerTable: event.target.value })); }} className="ds-input planning-input" aria-invalid={!!seats && !validSeats} aria-describedby={!validSeats ? "planner-seats-help" : undefined} /></div>
         <div><output className="type-heading block tabular-nums" aria-live="polite" aria-label="Estimated dining tables">{tables ?? "—"}</output><span className="type-caption text-muted-foreground">dining tables</span></div>
       </div>
       {!validSeats && <p id="planner-seats-help" className="type-caption mt-ds-sm text-destructive">Enter 1–100 guests per table.</p>}
       <p className="type-caption mt-ds-md text-muted-foreground">{tables ? `${eventPlan.guests} guests ÷ ${seats} per table, rounded up. Excludes service and display tables.` : "Add your guest count and seats per table to calculate."}</p>
-      <button type="button" disabled={!tables} onClick={() => { if (tables) { setEventPlan(previous => ({ ...previous, tables: String(tables) })); setTableNotice(`${tables} dining tables added to your event brief. Rental selections are unchanged.`); } }} className="ds-button ds-button-secondary mt-ds-lg min-h-12 whitespace-normal">Use this table count</button>
-      <p className="type-caption mt-ds-sm text-muted-foreground" role="status">{tableNotice || (eventPlan.tables ? `Current brief: ${eventPlan.tables} tables. This tool does not add rental pieces.` : "A planning estimate, not a capacity or inventory check.")}</p>
+      <button type="button" disabled={!tables} onClick={() => { if (tables) { setEventPlan(applyTableEstimate); } }} className="ds-button ds-button-secondary mt-ds-lg min-h-12 whitespace-normal">Use this table count</button>
+      <p className="type-caption mt-ds-sm text-muted-foreground" role="status">{eventPlan.tables ? `Current brief: ${eventPlan.tables} tables. This tool does not add rental pieces.` : "A planning estimate, not a capacity or inventory check."}</p>
     </section>
     <section aria-labelledby="planner-checklist-title" className="border border-border p-ds-lg sm:p-ds-xl">
       <div className="flex items-center justify-between gap-ds-md"><span className="type-caption text-muted-foreground">03 / BEFORE YOU BOOK</span><output className="type-caption text-muted-foreground" aria-live="polite">{`${completed} of 4 checked`}</output></div>

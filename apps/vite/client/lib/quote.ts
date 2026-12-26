@@ -10,6 +10,8 @@ export type EventPlan = {
   eventType: string;
   guests: string;
   tables: string;
+  seatsPerTable?: string;
+  tableEstimateBasis?: { guests: string; seats: string };
   style: string;
   setting: string;
   focus: string[];
