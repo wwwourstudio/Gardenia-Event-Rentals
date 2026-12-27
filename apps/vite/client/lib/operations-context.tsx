@@ -6,7 +6,7 @@ import { useJournal } from "./journal-store";
 import { useQuoteRequests } from "./quote-requests";
 import { validFormEndpoint } from "./notifications";
 import { deriveOperations, signalVersion, type OperationSignal } from "./operations-engine";
-import { callOperationsEndpoint, endpointError, serializeOperationsRequest, OperationsEndpointError, type OperationsConnectionIssue, type ModelResponse } from "./operations-endpoint";
+import { callOperationsEndpoint, serializeOperationsRequest, OperationsEndpointError, type OperationsConnectionIssue, type ModelResponse } from "./operations-endpoint";
 import { useAdminWorkspace } from "./admin-workspace";
 import { advisoryEndpointKey, readAdvisoryBinding, sameAdvisoryBinding, type AdvisoryBinding } from "./operations-connection";
 import { buildServiceRegistry } from "./operations-registry";
@@ -123,7 +123,7 @@ function useOperationsState() {
   const feedbackFor = (signal: OperationSignal) => feedback.find(item => item.signalId === signal.id && item.version === signalVersion(signal))?.rating;
   const saveEndpoint = (value: string) => {
     const clean = value.trim();
-    if (clean && endpointError(clean)) throw new Error(endpointError(clean));
+    if (clean) throw new Error("External AI endpoint configuration is retired. Dojo is not connected; continue with local guidance.");
     const next = { url: clean, revision: crypto.randomUUID() };
     localStorage.setItem(advisoryEndpointKey, JSON.stringify(next));
     adoptBinding(next);
@@ -134,7 +134,7 @@ function useOperationsState() {
     // Storage is authoritative even when a background tab has not received an
     // event yet. Do not transmit under a stale, withdrawn or replaced binding.
     if (!syncBinding() || !sameAdvisoryBinding(binding, bindingRef.current) || activeRequest.current) return;
-    if (accessBlocked || !endpoint) { setModelError(accessBlocked ? "Sign in to the configured owner workspace first." : "Configure a public model endpoint first."); return; }
+    if (accessBlocked || !endpoint) { setModelError(accessBlocked ? "Sign in to the configured owner workspace first." : "Dojo is not connected to Gardenia. Local guidance remains available."); return; }
     if (requestPreview.error) { setModelError(requestPreview.error); return; }
     if (connectionCheck?.issue?.retryAt && Date.parse(connectionCheck.issue.retryAt) > Date.now()) { setModelError(connectionCheck.issue.nextStep); return; }
     const controller = new AbortController(); activeRequest.current = controller; activeFingerprint.current = fingerprint; cancelMessage.current = "";

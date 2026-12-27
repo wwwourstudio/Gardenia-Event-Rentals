@@ -19,8 +19,8 @@ export function operationsHttpFailure(status: number, retryAfter: string | null,
 export const operationsContract = {
   method: "POST", schemaVersion: "gardenia.ops.v1", credentials: "omit",
   request: { schemaVersion: "gardenia.ops.v1", mode: "advisory", snapshot: { generatedOn: "YYYY-MM-DD", engine: "gardenia-rules-v2", counts: {}, catalog: [{ id: "owner-product-id", name: "Published product name", category: "Owner category" }], signals: [{ id: "catalog-details", area: "Collection", priority: "Review", title: "Make every piece recommendation-ready", detail: "Aggregate gap summary; no client details.", sources: ["Product descriptions", "Product dimensions", "Rates and stock"] }] } },
-  response: { model: "your-deployed-model-name", suggestions: [{ signalId: "catalog-details", rationale: "Grounded explanation based on the supplied snapshot.", nextStep: "A suggested action for owner review." }] },
-  constraints: ["HTTPS and browser CORS required", "No credentials, service keys or secret tokens in this client", "Endpoint must be safe for public browser calls; enforce authorization for private data server-side", "Allowlisted request fields; maximum 256 KiB request and 128 KiB response", "No customer identities, addresses, message bodies, payment values or exact event dates are sent", "Suggestions are untrusted advisory text, never executable actions", "JSON response must reference only supplied signal IDs", "This advisory contract does not provide or verify JEPA inference. Browser metadata JEPA runs locally; hosted JEPA training/inference, OAuth, deployment, DNS and certificates require separately deployed services"],
+  response: { model: "qualified-gardenia-dojo-example", suggestions: [{ signalId: "catalog-details", rationale: "Grounded explanation based on the supplied snapshot.", nextStep: "A suggested action for owner review." }] },
+  constraints: ["Dojo is unqualified; dispatch disabled", "No credentials, service keys or secret tokens in this client", "Future isolated site resolver must enforce owner authorization and typed capability qualification", "Allowlisted request fields; maximum 256 KiB request and 128 KiB response", "No customer identities, addresses, message bodies, payment values or exact event dates are sent", "Suggestions are untrusted advisory text, never executable actions", "JSON response must reference only supplied signal IDs", "This advisory contract does not provide or verify JEPA inference. Browser metadata JEPA runs locally; hosted JEPA training/inference, OAuth, deployment, DNS and certificates require separately deployed services"],
 };
 export function endpointError(value: string) {
   try {
@@ -72,55 +72,11 @@ export function serializeOperationsRequest(value: unknown): string {
   if (new TextEncoder().encode(body).byteLength > 262144) throw new Error("The advisory snapshot exceeds 256 KiB. No data was sent; local reviews remain available.");
   return body;
 }
-export async function callOperationsEndpoint(endpoint: string, snapshot: unknown, signalIds: Set<string>, signal?: AbortSignal): Promise<ModelResponse> {
-  const invalid = endpointError(endpoint);
-  if (invalid) throw new Error(invalid);
-  const body = serializeOperationsRequest(snapshot);
-  const controller = new AbortController();
-  let timedOut = false;
-  const cancel = () => controller.abort();
+// The typed request/response schemas remain for a future isolated owner-scoped Dojo.
+// No caller-supplied URL is allowed to dispatch a model while that runtime is unqualified.
+export async function callOperationsEndpoint(_endpoint: string, _snapshot: unknown, _signalIds: Set<string>, signal?: AbortSignal): Promise<ModelResponse> {
   if (signal?.aborted) throw new DOMException("Request cancelled.", "AbortError");
-  signal?.addEventListener("abort", cancel, { once: true });
-  const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
-  try {
-  let response: Response;
-  try {
-    response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: controller.signal });
-  } catch (failure) {
-    if (controller.signal.aborted) throw failure;
-    throw new OperationsEndpointError("The advisory service could not be reached. Local guidance remains available.", { kind: "network", nextStep: "Confirm the deployed HTTPS URL, your network and the service's allowed browser origins (CORS). Keep access rules enabled. Correct or remove the optional connection if it has retired." });
-  }
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => {});
-    throw operationsHttpFailure(response.status, response.headers.get("retry-after"));
-  }
-  const contentType = response.headers.get("content-type") || "";
-  if (!/\bapplication\/(?:[\w.-]+\+)?json\b/i.test(contentType)) { await response.body?.cancel().catch(() => {}); throw new Error("The endpoint must return an application/json response, not a web page."); }
-  if (Number(response.headers.get("content-length")) > 131072) { await response.body?.cancel(); throw new Error("The endpoint response is too large. Return at most 128 KiB of advisory JSON."); }
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("The endpoint returned an empty response body.");
-  const decoder = new TextDecoder();
-  let text = "";
-  let bytes = 0;
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      bytes += chunk.value.byteLength;
-      if (bytes > 131072) { await reader.cancel(); throw new Error("The endpoint response is too large. Return a compact advisory JSON response."); }
-      text += decoder.decode(chunk.value, { stream: true });
-    }
-    text += decoder.decode();
-  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
-  let value: unknown;
-  try { value = JSON.parse(text); } catch { throw new Error("Expected JSON from the model endpoint, not an HTML page or text response."); }
-  return parseModelResponse(value, signalIds);
-  } catch (failure) {
-    if (signal?.aborted) throw new DOMException("Request cancelled.", "AbortError");
-    if (timedOut) throw new OperationsEndpointError("The advisory request timed out after 15 seconds. Local guidance remains available.", { kind: "timeout", nextStep: "Check the service's response time and retry from an active tab after reviewing a fresh snapshot. No automatic retry was sent." });
-    if (failure instanceof OperationsEndpointError) throw failure;
-    throw new OperationsEndpointError(failure instanceof Error ? failure.message : "The advisory response could not be read.", { kind: "contract", nextStep: "Return bounded application/json matching the exported advisory contract and current source IDs. No response was applied; local guidance remains available." });
-  } finally { window.clearTimeout(timer); signal?.removeEventListener("abort", cancel); }
+  throw new OperationsEndpointError("Dojo is not connected to Gardenia. Continue with local guidance; no external AI request was sent.", { kind: "service", status: 503, nextStep: "Axiom must qualify the isolated Gardenia Dojo before advisory inference is enabled. Local guidance remains available." });
 }
 
 export function testOperationsContract() {

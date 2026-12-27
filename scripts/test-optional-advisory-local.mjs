@@ -24,19 +24,14 @@ try{
  const ctx=await context();const a=await open(ctx),b=await open(ctx);
  assert.equal(await state(a).getAttribute("data-state"),"optional");assert.equal(await state(b).getAttribute("data-state"),"optional");
  assert.equal(await a.getByRole("button",{name:"Review & request advice"}).isDisabled(),true);
- // Setup page intentionally remains reachable signed out. No owner session is forged.
- await a.bringToFront();await a.locator("#operations-model-url").fill(fixture);await a.getByRole("button",{name:"Save endpoint",exact:true}).click();
- await waitState(b,fixture,"Configured");assert.equal(await state(b).getAttribute("data-state"),"configured");
- const oldRevision=await a.evaluate(()=>JSON.parse(localStorage.getItem("gardenia-ops-endpoint-v1")).revision);
- assert.equal(await b.getByRole("button",{name:"Review & request advice"}).isDisabled(),true,"normal owner auth gate remains active");
- await a.getByRole("button",{name:"Remove connection",exact:true}).click();
- await waitState(b,"","Optional service");assert.equal(await state(b).getAttribute("data-state"),"optional");
+ // The old configuration cannot be activated, even if it already exists.
+ assert.equal(await a.locator("#operations-model-url").isDisabled(),true);
+ assert.equal(await a.getByRole("button",{name:"Save endpoint",exact:true}).isDisabled(),true);
+ await a.evaluate(value=>localStorage.setItem("gardenia-ops-endpoint-v1",JSON.stringify(value)),fixture);
+ await a.reload();
+ await waitState(a,"","Dojo unavailable");await waitState(b,"","Dojo unavailable");
+ assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem("gardenia-ops-endpoint-v1"))),fixture);
  assert.equal(await b.getByRole("button",{name:"Review & request advice"}).isDisabled(),true);
- await a.bringToFront();await a.locator("#operations-model-url").fill(fixture);await a.getByRole("button",{name:"Save endpoint",exact:true}).click();
- await waitState(b,fixture,"Configured");
- const newRevision=await b.evaluate(()=>JSON.parse(localStorage.getItem("gardenia-ops-endpoint-v1")).revision);
- assert.notEqual(oldRevision,newRevision);
- await b.bringToFront();await b.getByRole("button",{name:"Remove connection",exact:true}).click();await waitState(a,"","Optional service");
  // Normal core storefront and owner gate remain accessible independently in
  // this fresh tab. No submission, account creation, auth bypass or payment.
  await b.goto(origin+"/");await b.locator("main h1").first().waitFor();
@@ -53,5 +48,5 @@ try{
  await ctx.close();
  const malformed=await context(true);const m=await open(malformed);assert.equal(await state(m).getAttribute("data-state"),"optional");assert.equal(await m.locator("#operations-model-url").inputValue(),"");await malformed.close();
  assert.equal(advisoryRequests,0);assert.equal(attemptedLocalWrite,0);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({initialDisconnected:"pass",crossTabConnect:"pass",crossTabWithdraw:"pass",sameUrlRevision:"pass",malformedStorage:"pass",publicHomeCatalogQuotePlanner:"pass",ownerOrderAuthGate:"pass",advisoryRequests,blockedExternal,attemptedLocalWrite,errors}));
+ console.log(JSON.stringify({initialDisconnected:"pass",legacyStorageNeverActivated:"pass",malformedStorage:"pass",publicHomeCatalogQuotePlanner:"pass",ownerOrderAuthGate:"pass",advisoryRequests,blockedExternal,attemptedLocalWrite,errors}));
 }finally{await browser.close();}

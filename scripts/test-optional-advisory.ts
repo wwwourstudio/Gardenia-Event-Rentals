@@ -1,53 +1,54 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readAdvisoryBinding, advisoryEndpointKey, sameAdvisoryBinding } from "../apps/vite/client/lib/operations-connection";
+import { readAdvisoryBinding, sameAdvisoryBinding } from "../apps/vite/client/lib/operations-connection";
 import { callOperationsEndpoint, operationsContract, OperationsEndpointError, testOperationsContract } from "../apps/vite/client/lib/operations-endpoint";
 import { buildServiceRegistry } from "../apps/vite/client/lib/operations-registry";
 import { calculateQuote } from "../apps/vite/client/lib/quote";
 const url="https://advisory.gardenia-synthetic.dev/v1"; // never fetched by any real client
-const revision1="11111111-1111-4111-8111-111111111111", revision2="22222222-2222-4222-8222-222222222222";
-const read=(value:unknown)=>readAdvisoryBinding(key=>{assert.equal(key,advisoryEndpointKey);return JSON.stringify(value)??null;});
-test("missing, malformed, invalid or inaccessible saved endpoint fails closed",()=>{
-  for(const value of [null,{},[],123,{url,revision:""}, {url,revision:"------------------------------------"}, {url:"http://advisory.gardenia-synthetic.dev",revision:revision1}])assert.equal(read(value).url,"");
-  assert.equal(readAdvisoryBinding(()=>"{invalid").url,"");
-  assert.equal(readAdvisoryBinding(()=>{throw new Error("storage failed")}).url,"");
-});
-test("legacy valid endpoint is preserved, exact new binding detects disconnect and same-URL reconnect",()=>{
-  assert.deepEqual(read(url),{url,revision:`legacy:${url}`});
-  const old=read({url,revision:revision1});
-  const removed=read({url:"",revision:revision2});
-  const readded=read({url,revision:revision2});
-  assert.equal(removed.url,"");
-  assert(!sameAdvisoryBinding(old,removed));
-  assert(!sameAdvisoryBinding(old,readded));
-  assert(sameAdvisoryBinding(old,read({url,revision:revision1})));
+test("legacy endpoint records are never read or activated",()=>{
+  let reads=0;
+  for(const value of [null,{},[],123,url,{url,revision:"11111111-1111-4111-8111-111111111111"}]) {
+    const binding=readAdvisoryBinding(()=>{reads++;return JSON.stringify(value)});
+    assert.deepEqual(binding,{url:"",revision:""});
+    assert(sameAdvisoryBinding(binding,{url:"",revision:""}));
+  }
+  assert.equal(reads,0);
 });
 const snapshot={...operationsContract.request.snapshot,generatedOn:"2025-01-01"};
 const ids=new Set(snapshot.signals.map(signal=>signal.id));
-const response=new Response(JSON.stringify({model:"synthetic",suggestions:[]}),{headers:{"content-type":"application/json"}});
-test("offline, HTTP unavailable, malformed and timeout result in bounded failures; no real fetch",async(t)=>{
+test("all attempted advisory routes deny before transport or serialization; cancel is explicit",async()=>{
   let calls=0;
-  const globalWithWindow=globalThis as typeof globalThis & {window:Window};
-  const original=globalWithWindow.window;
-  const fake={setTimeout:(callback:()=>void,ms:number)=>{assert.equal(ms,15000);return setTimeout(callback,5);},clearTimeout:(timer:ReturnType<typeof setTimeout>)=>clearTimeout(timer)};
-  Object.defineProperty(globalWithWindow,"window",{value:fake,configurable:true,writable:true});
   const originalFetch=globalThis.fetch;
-  const rejectKind=async(kind:string)=>assert.rejects(callOperationsEndpoint(url,snapshot,ids),e=>e instanceof OperationsEndpointError&&e.issue.kind===kind);
-  try{
-    globalThis.fetch=async()=>{calls++;throw new TypeError("offline fixture");};await rejectKind("network");
-    globalThis.fetch=async()=>{calls++;return new Response("unavailable",{status:503});};await rejectKind("service");
-    globalThis.fetch=async()=>{calls++;return new Response("{bad",{headers:{"content-type":"application/json"}});};await rejectKind("contract");
-    globalThis.fetch=async()=>{calls++;return new Response(JSON.stringify({model:"fixture",suggestions:[{signalId:"unknown",rationale:"x",nextStep:"y"}]}),{headers:{"content-type":"application/json"}});};await rejectKind("contract");
-    globalThis.fetch=async(_input,init)=>{calls++;return new Promise<Response>((_resolve,reject)=>init?.signal?.addEventListener("abort",()=>reject(new DOMException("aborted","AbortError")),{once:true}));};await rejectKind("timeout");
-    globalThis.fetch=async()=>{calls++;return response;};assert.deepEqual(await callOperationsEndpoint(url,snapshot,ids),{model:"synthetic",suggestions:[]});
-    assert.equal(calls,6);
-    const cancel=new AbortController();cancel.abort();await assert.rejects(callOperationsEndpoint(url,snapshot,ids,cancel.signal),{name:"AbortError"});assert.equal(calls,6);
-    globalThis.fetch=async(_input,init)=>{calls++;return new Promise<Response>((_resolve,reject)=>init?.signal?.addEventListener("abort",()=>reject(new DOMException("aborted","AbortError")),{once:true}));};
-    const withdrawal=new AbortController();
-    const inFlight=callOperationsEndpoint(url,snapshot,ids,withdrawal.signal);
-    withdrawal.abort();
-    await assert.rejects(inFlight,{name:"AbortError"});assert.equal(calls,7);
-  }finally{globalThis.fetch=originalFetch;Object.defineProperty(globalWithWindow,"window",{value:original,configurable:true,writable:true});}
+  try {
+    globalThis.fetch=async()=>{calls++;throw new Error("Unexpected transport")};
+    for(const endpoint of [url,"http://invalid.invalid/advisory","", "https://unqualified-dojo.invalid/advisory"]) {
+      await assert.rejects(callOperationsEndpoint(endpoint,snapshot,ids),e=>e instanceof OperationsEndpointError&&e.issue.status===503&&e.message.includes("no external AI request was sent"));
+    }
+    const cancelled=new AbortController();cancelled.abort();
+    await assert.rejects(callOperationsEndpoint(url,snapshot,ids,cancelled.signal),{name:"AbortError"});
+    assert.equal(calls,0);
+  } finally {globalThis.fetch=originalFetch;}
+});
+test("visual caption reset and request never start a model, worker or network",async()=>{
+  const {describeGalleryImage,resetGalleryCaptioner}=await import("../apps/vite/client/lib/gallery-caption");
+  let workers=0, fetches=0;
+  const priorFetch=globalThis.fetch;
+  const priorWorker=Object.getOwnPropertyDescriptor(globalThis,"Worker");
+  try {
+    Object.defineProperty(globalThis,"Worker",{configurable:true,value:class { constructor(){workers++;throw new Error("Unexpected worker")} }});
+    globalThis.fetch=async()=>{fetches++;throw new Error("Unexpected transport")};
+    resetGalleryCaptioner();
+    await assert.rejects(describeGalleryImage("synthetic-non-media"),/Dojo visual descriptions are unavailable/);
+    assert.equal(workers,0);assert.equal(fetches,0);
+  } finally {globalThis.fetch=priorFetch;if(priorWorker)Object.defineProperty(globalThis,"Worker",priorWorker);else Reflect.deleteProperty(globalThis,"Worker");}
+});
+test("photo metadata fallback retains the supplied record and explicitly marks filename basis",async()=>{
+  const {preparePhotoDetails}=await import("../apps/vite/client/lib/gallery-photo-metadata");
+  const original={id:"fixture",title:"Weddings floral",category:"To review",image:"synthetic-non-media",alt:"",note:"",automation:{originalName:"weddings-floral.jpg",basis:"review"}} as Parameters<typeof preparePhotoDetails>[0];
+  const result=await preparePhotoDetails(original);
+  assert.equal(result.image,original.image);
+  assert.equal(result.automation?.detailsState,"filename");
+  assert.match(result.automation?.detailsIssue||"",/Dojo visual descriptions are unavailable/);
 });
 test("all established response and snapshot contract fixtures remain valid",()=>assert(testOperationsContract().every(check=>check.passed)));
 test("optional disconnected and failed advisory do not change independent service states",()=>{
